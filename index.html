@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reparto</title>
+<style>
+:root{--bg:#4a0d1a;--card:#8c6a0f;--ink:#ffffff;--mut:#ffeebd;--line:rgba(255,255,255,.25);--acc:#e3b93c;--acc2:#c99f27;--onacc:#3a0a14;--ok:#8ff0b0;--warn:#ffe28a;--bad:#ffb8c0;--t-sm:13px;--t-md:15px;--t-lg:26px;--sp:14px;--st-ruta:#f3e3b0;--st-ped:#7cc4ff;--st-tar:#c9a0ff;--st-pan:#ff9f7a;--bd:rgba(255,255,255,.28)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--t-md)/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:84px}
+header{position:sticky;top:0;background:var(--bg);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd);z-index:5;gap:8px}
+h1{font-size:var(--t-md);margin:0}
+.chip{font-size:var(--t-sm);padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.chip.live{color:var(--ok);border-color:var(--ok)}
+main{padding:14px 16px;max-width:600px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--stripe,var(--st-ruta));border-radius:14px;padding:var(--sp);margin-bottom:var(--sp)}
+main[data-v=ruta],main[data-v=clientes]{--stripe:var(--st-ruta)}main[data-v=pedidos]{--stripe:var(--st-ped)}main[data-v=tareas]{--stripe:var(--st-tar)}main[data-v=panel],main[data-v=equipo]{--stripe:var(--st-pan)}
+label{display:block;font-size:var(--t-sm);color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:80px;resize:vertical}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:11px 4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:inherit;font-size:var(--t-md)}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:700}
+.btn{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:var(--acc);color:var(--onacc);font:inherit;font-weight:700}
+.btn:active{background:var(--acc2)}
+.btn.sec{background:rgba(74,13,26,.55);color:var(--ink);border:1px solid var(--bd)}
+.btn.sm{width:auto;margin:0;padding:8px 14px;font-size:var(--t-md)}
+.item{padding:11px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.item:first-child{border-top:0}
+.item.tap{cursor:pointer}
+.item small{color:var(--mut);display:block}
+.badge{font-size:var(--t-sm);padding:2px 9px;border-radius:99px;border:1px solid var(--line);background:rgba(58,10,20,.6);white-space:nowrap}
+.badge.ok{color:var(--ok);border-color:var(--ok)}
+.badge.reclamo{color:var(--warn);border-color:var(--warn)}
+.badge.riesgo{color:var(--bad);border-color:var(--bad)}
+.big{font-size:var(--t-lg);font-weight:700}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.k{font-size:var(--t-sm);color:var(--mut)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#3a0a14;border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:8px 0 10px;border:0;background:none;color:var(--mut);font:inherit;font-size:var(--t-sm)}
+nav button.on{color:var(--acc);font-weight:700}
+.empty{color:var(--mut);text-align:center;padding:16px 0}
+.x{background:none;border:0;color:var(--mut);font-size:var(--t-sm);padding:2px 0;text-decoration:underline;font-family:inherit}
+.note{font-size:var(--t-sm);color:var(--mut);margin-top:6px}
+.hist{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:8px 0}
+.hist small{color:var(--mut)}
+.done{opacity:.55;text-decoration:line-through}
+.warnbar{background:rgba(58,10,20,.6);border:1px solid var(--warn);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:var(--t-sm);margin-bottom:12px}
+h2{font-size:var(--t-md);margin:0 0 6px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:0 0 auto;padding:10px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;font:inherit;font-size:var(--t-md);white-space:nowrap}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:700}
+.ftabs{display:flex;gap:6px;margin-bottom:14px}
+.ftabs button{flex:1;padding:11px 2px;border:1px solid var(--line);background:rgba(74,13,26,.55);color:var(--ink);border-radius:10px;font:inherit;font-size:var(--t-md)}
+.ftabs button.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:700}
+.tg{display:flex;flex-wrap:wrap;gap:6px}.tg button{padding:9px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;font:inherit;font-size:var(--t-sm)}.tg button.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:700}
+.dia{display:flex;gap:8px;align-items:center}.dia input{flex:1;min-width:0}
+.dia button{flex:0 0 auto;width:46px;height:46px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font-size:22px}
+nav button .ico{display:block;font-size:20px;line-height:1.15}
+.nombre{font-size:var(--t-lg);font-weight:800;line-height:1.15;margin:8px 0 4px;word-break:break-word}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">🥩 Reparto</h1><span><button class="chip" id="bell" data-act="bell" style="display:none;background:none;font-family:inherit"></button> <span id="chip" class="chip">Sin conectar</span> <button class="x" id="out" style="display:none">Salir</button></span></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+(function(){
+"use strict";
+var JEFE_PIN="2026"; // PROTOTIPO: cambialo. No es seguridad real, solo separa las pantallas.
+var LS="reparto_clientes_v1", SS="reparto_sesion_v1";
+var RUTAS=["Tupungato","San Carlos","El Cordón del Plata","Vista Flores","Tunuyán"], rutaSel="", rutaF="";
+var PROD=[["media","½"],["p","P"],["e","E"],["pollos","Pollos"],["moler","P/Moler"],["pechito","Pechito"],["carre","Carré"],["bondiola","Bondiola"],["blomo","B Lomo"],["cerdo","½ Cerdo"]];
+function nextDelivery(){var d=new Date();d.setDate(d.getDate()+1);if(d.getDay()===0)d.setDate(d.getDate()+1);return d.toLocaleDateString("sv-SE")}
+function defaultPedFecha(){var n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate());if(n.getHours()>=15)d.setDate(d.getDate()+1);if(d.getDay()===0)d.setDate(d.getDate()+1);return d.toLocaleDateString("sv-SE")}
+var pedFecha=defaultPedFecha(), pedManual=false, pedRuta="", pedSel=null, impMsg="", draftWa="", draftPlNom="", masivo=false, waSent={}, masRuta="", masMsg="", nuevaRuta=null, nuevoLista=[], fTab="cuenta", cliMenu=false;
+var IMPORT=[["El Cordón del Plata",["Daniel (FURNO)","franci centro","Edwin","Wilber","Gaspar","Gustavo Torres","Amaya","Flores","Fabián Cruz","Franci","Bonilla","Alex López","Griselda","Roque UNO","Roque DOS","Roque TRES","Roque CUATRO","Raúl Sullca","maira Torres","María Achú","Agustín cano","Roberto","Niliaria","Nahuel","Juan coro","Ramiro","Abdon cruce","Facundo Adi","Rebeco"]],["Tupungato",["Hernández","Paz","Pini","Rabiti","Cristian","Negro Miranda","Soto","Nene","Ale Cruz","Jorge Sagredo","Martínez","Sánchez","Mamaní","Churquina","Catalina","Coro","Cintia","Juanjo","Nacho"]]];
+var COLS=["clientes","notas","tareas","equipo","movs","pedidos","plantillas","notifs","actividad","cmin"];
+var data={clientes:[],notas:[],tareas:[],equipo:[],movs:[],pedidos:[],plantillas:[],notifs:[],actividad:[],cmin:[]}, cols={}, ses=null;
+var eqOpen="",eqHist=false,verNotif=false, nlSnap={}, tab="", sel=null, q="", draftEstado=null, draftNota="", loginMode=null, confirmId=null, editId=null, nuevo=false, movTipo="saldo", movMet="efectivo", draftMonto="", draftMNota="", draftTotal="", draftEnt="", draftCompra="", draftEnt2="", draftEfe="", draftTra="";
+var money=new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",minimumFractionDigits:0,maximumFractionDigits:2});
+function r2(x){return Math.round((x||0)*100)/100}
+function semIni(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+function dm(m){return m.tipo==="saldo"||m.tipo==="compra"?(m.delta||0):m.tipo==="boleta"?m.resta:m.tipo==="cargo"?m.monto:m.tipo==="cobro"?-m.monto:0}
+function saldoDe(cid){return r2(data.movs.reduce(function(s,m){return m.clienteId!==cid?s:s+dm(m)},0))}
+function atrasoDe(cid){
+  var ini=semIni(),prev=r2(data.movs.reduce(function(s,m){return (m.clienteId!==cid||m.ts>=ini)?s:s+dm(m)},0));
+  return prev>0&&saldoDe(cid)>0}
+var METL={efectivo:"Efectivo",transferencia:"Transferencia",otro:"Otro",ambos:"Ambos"};
+function num0(x){return parseFloat(String(x==null?"":x).replace(/\./g,"").replace(",","."))||0}
+function fmt(n){n=r2(n);return n>0?n.toLocaleString("es-AR",{maximumFractionDigits:2}):""}
+function fmtStr(v){v=String(v);if(/\.$/.test(v)&&v.indexOf(",")<0)v=v.slice(0,-1)+",";
+  var i=v.indexOf(","),ip=(i<0?v:v.slice(0,i)).replace(/\D/g,""),dp=i<0?null:v.slice(i+1).replace(/\D/g,"").slice(0,2);
+  var out=ip?Number(ip).toLocaleString("es-AR"):(dp!==null?"0":"");
+  return dp!==null?out+","+dp:out}
+function vMov(c){
+  var s=saldoDe(c.id);
+  var ms=data.movs.filter(function(x){return x.clienteId===c.id}).sort(function(a,b){return b.ts-a.ts}).slice(0,20);
+  var h=ms.length?ms.map(function(m){
+    var lbl="Movimiento",det="",der="";
+    if(m.tipo==="compra"&&m.anterior!==undefined){lbl="Compra del día";det=" · saldo ant. "+money.format(m.anterior)+" + compra "+money.format(m.compra)+" − entrega "+money.format(m.entrega);der='Total '+money.format(m.total);if(m.metodo==="ambos")det+=" · efectivo "+money.format(m.efectivo||0)+" + transf. "+money.format(m.transferencia||0)}
+    else if(m.tipo==="compra"){lbl="Compra del día";det=" · deuda "+money.format(m.deuda)+" + compra "+money.format(m.compra)+" − entrega "+money.format(m.entrega);der='Total '+money.format(m.resultado)}
+    else if(m.tipo==="saldo"){lbl="Saldo anterior";det=" · entregó "+money.format(m.entrega);der=m.resta>0?'Quedó '+money.format(m.resta):'Cancelado'}
+    else if(m.tipo==="boleta"){lbl="Boleta";der='+'+money.format(m.resta)}
+    else if(m.tipo==="cobro"){lbl="Cobro de deuda";der='−'+money.format(m.monto)}
+    else{der=money.format(m.monto||0)}
+    var acts='<div style="margin-top:4px">'+((m.tipo==="compra"&&m.anterior!==undefined)?'<button class="x" data-act="medit" data-id="'+esc(m.id)+'">Editar</button> · ':'')+(confirmId===m.id?'<button class="x" data-act="mdel" data-id="'+esc(m.id)+'">Confirmar anular</button>':'<button class="x" data-act="mask" data-id="'+esc(m.id)+'">Anular</button>')+'</div>';
+    var showMet=m.metodo&&m.metodo!=="cuenta"&&m.entrega>0;
+    return '<div class="item"><div><b>'+esc(lbl)+'</b>'+(showMet?' <span class="badge">'+esc(METL[m.metodo]||m.metodo)+'</span>':'')+'<small>'+esc(fechaHora(m.ts))+' · '+esc(m.autor)+esc(det)+(m.nota?' · '+esc(m.nota):'')+'</small>'+acts+'</div><b>'+esc(der)+'</b></div>'}).join(""):'<div class="empty">Sin movimientos todavía</div>';
+  var pay='<label>Modo de entrega</label><div class="seg" style="flex-wrap:wrap">'+["efectivo","transferencia","otro","ambos"].map(function(x){return '<button data-act="mmet" data-v="'+x+'" class="'+(movMet===x?'on':'')+'">'+METL[x]+'</button>'}).join("")+'</div>'+(movMet==="ambos"?'<div class="row" style="margin-top:8px"><div><label>Efectivo $</label><input id="mefe" type="text" inputmode="decimal" placeholder="0" value="'+esc(draftEfe)+'"></div><div><label>Transferencia $</label><input id="mtra" type="text" inputmode="decimal" placeholder="0" value="'+esc(draftTra)+'"></div></div>':'');
+  var nota='<label>N° de boleta o nota (opcional)</label><input id="mnt" placeholder="Ej: boleta 1234" value="'+esc(draftMNota)+'" autocomplete="off">';
+  var sal=editId?draftTotal:(draftTotal!==""?draftTotal:(s>0?fmt(s):""));
+  var entV=movMet==="ambos"?fmt(num0(draftEfe)+num0(draftTra)):draftEnt;
+  var tot=num0(sal)+num0(draftCompra)-num0(entV), canc=Math.max(0,num0(sal)-num0(entV));
+  var box=function(t,id,v){return '<div style="flex:1;padding:12px;border:1px dashed var(--line);border-radius:10px"><div class="k">'+t+'</div><div class="big" id="'+id+'">'+esc(money.format(v))+'</div></div>'};
+  var form='<label>Saldo anterior $</label><input id="msal" type="text" inputmode="decimal" placeholder="0" value="'+esc(sal)+'">'+
+    '<label>Compra $</label><input id="mcomp" type="text" inputmode="decimal" placeholder="0" value="'+esc(draftCompra)+'">'+
+    '<label>Entrega $'+(movMet==="ambos"?' (suma de efectivo + transferencia)':'')+'</label><input id="ment" type="text" inputmode="decimal" placeholder="0" value="'+esc(entV)+'"'+(movMet==="ambos"?' readonly':'')+'>'+pay+
+    '<div class="row" style="margin-top:12px">'+box('Total (Saldo ant. + Compra − Entrega)','mtot',tot)+box('Saldo a cancelar (Saldo ant. − Entrega)','mres',canc)+'</div>'+nota+
+    (editId?'<button class="btn" data-act="guardarMov">Guardar cambios</button><button class="btn sec" data-act="mcancel">Cancelar edición</button>':'<button class="btn" data-act="guardarMov">Guardar</button>');
+  var aviso=atrasoDe(c.id)?'<div class="warnbar" style="margin-top:10px">Arrastra saldo de semanas anteriores: tiene que cancelarlo para poder comprar.</div>':'';
+  var banner=editId?'<div class="warnbar" style="margin-top:10px">Estás editando un movimiento: los cambios reemplazan lo que cargaste.</div>':'';
+  return '<div class="card"><h2>Cargar compra y entrega</h2>'+aviso+banner+form+'<div id="errm" class="note"></div></div><div class="card"><h2>Movimientos</h2>'+h+'</div>';
+}
+function vSaldos(){
+  var ini=semIni(),tot=0,carg=0,cobE=0,cobT=0,porRep={};
+  var rows=data.clientes.map(function(c){
+    var s=0,cs=0,bs=0;
+    data.movs.forEach(function(m){if(m.clienteId!==c.id)return;
+      if(m.tipo==="cargo"){s+=m.monto;if(m.ts>=ini)cs+=m.monto}else{s-=m.monto;if(m.ts>=ini)bs+=m.monto}});
+    return {c:c,s:s,cs:cs,bs:bs,prev:s-cs+bs}}).filter(function(r){return Math.round(r.s)!==0||r.cs||r.bs}).sort(function(a,b){return b.s-a.s});
+  rows.forEach(function(r){tot+=r.s;carg+=r.cs});
+  data.movs.forEach(function(m){if(m.tipo==="cobro"&&m.ts>=ini){if(m.metodo==="efectivo")cobE+=m.monto;else cobT+=m.monto;porRep[m.autor]=(porRep[m.autor]||0)+m.monto}});
+  var atras=0;rows.forEach(function(r){if(r.prev>0)atras+=Math.min(r.prev,Math.max(r.s,0))});
+  var dow=(new Date().getDay()+6)%7,faltan=5-dow;
+  var cierre=dow===6?'La semana ya cerró (sábado). Lo que figura abajo es lo que quedó sin cancelar.':faltan===0?'⚠️ Hoy es el cierre: todos los saldos tienen que quedar en cero.':'Cierre el sábado: faltan '+faltan+(faltan===1?' día':' días')+' para dejar todo cancelado.';
+  var lista=rows.length?rows.map(function(r){var ok=Math.round(r.s)<=0;var st=ok?'<span class="badge ok">Cancelado</span>':(r.prev>0?'<span class="badge riesgo">Atrasado</span>':'<span class="badge reclamo">Falta cobrar</span>');
+    return '<div class="item tap" data-act="open" data-id="'+esc(r.c.id)+'"><div><b>'+esc(r.c.nombre)+'</b> '+st+'<small>'+(r.prev>0?'Arrastra '+esc(money.format(r.prev))+' de antes · ':'')+'Semana: cargó '+esc(money.format(r.cs))+' · pagó '+esc(money.format(r.bs))+'</small></div><b>'+esc(money.format(r.s))+'</b></div>'}).join(""):'<div class="empty">Sin saldos todavía. Cargá un cobro o cargo desde la ficha del cliente.</div>';
+  var rep=ses.rol==="jefe"?'<div class="card"><h2>Cobrado por repartidor (semana)</h2>'+(Object.keys(porRep).length?Object.keys(porRep).map(function(k){return '<div class="item"><div>'+esc(k)+'</div><b>'+esc(money.format(porRep[k]))+'</b></div>'}).join(""):'<div class="empty">Sin cobros esta semana</div>')+'</div>':'';
+  var mio=ses.rol==="rep"?'<div class="note">Lo que cobraste vos esta semana: '+esc(money.format(porRep[ses.nombre]||0))+'</div>':'';
+  return '<div class="card"><div class="note" style="margin:0 0 8px">'+esc(cierre)+'</div><div class="k">Saldo total pendiente</div><div class="big">'+esc(money.format(tot))+'</div>'+(atras>0?'<div class="note" style="color:var(--bad)">Atrasado de semanas anteriores: '+esc(money.format(atras))+'</div>':'')+
+  '<div class="grid3" style="margin-top:10px"><div><div class="k">Cargado (sem.)</div><b>'+esc(money.format(carg))+'</b></div><div><div class="k">Cobrado efectivo</div><b>'+esc(money.format(cobE))+'</b></div><div><div class="k">Cobrado transf.</div><b>'+esc(money.format(cobT))+'</b></div></div>'+mio+'</div>'+
+  '<div class="card"><h2>Saldos por cliente</h2>'+lista+'</div>'+rep;
+}
+var EST={ok:"😀 Conforme",reclamo:"😐 Reclamo",riesgo:"😠 Por perder"};
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function $(i){return document.getElementById(i)}
+var FBCFG={apiKey:"AIzaSyBZgd20RFwutJupcPOGAxI54rOk2RDv4aM",authDomain:"proto-b1bb4.firebaseapp.com",projectId:"proto-b1bb4",storageBucket:"proto-b1bb4.firebasestorage.app",messagingSenderId:"456960852650",appId:"1:456960852650:web:f1f70ee7ece7ff236e46d3"};
+var FBV="10.14.1",FB=null,fbErr="",EMAILDOM="@proto.app",JEFE_EMAIL="jefe"+EMAILDOM,authReady=false,dirList=[],unsubs=[],buckets={},meUnsub=null,seedMsg="";
+var RK={"Tupungato":"tupungato","San Carlos":"san-carlos","El Cordón del Plata":"el-cordon","Vista Flores":"vista-flores","Tunuyán":"tunuyan"};
+function rk(r){return RK[r]||"_sin"}
+function padPin(p){return "rp-"+p+"-ok"}
+function slug(n){return String(n).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
+function emailDe(n){return slug(n)+EMAILDOM}
+function loadLocal(){}
+function saveLocal(){}
+function saveSes(){}
+function clean(o){var p={};for(var k in o)if(k!=="_p"&&o[k]!==undefined)p[k]=o[k];return p}
+function ruteo(c,o){var F=FB.F;return (c==="clientes"||c==="notas"||c==="movs")?F.doc(FB.db,"r",rk(o.ruta),c,o.id):F.doc(FB.db,c,o.id)}
+function pushDoc(c,o){if(!FB||!ses)return;try{FB.F.setDoc(ruteo(c,o),clean(o)).catch(function(e){try{console.warn("no se pudo guardar",c,e&&e.code)}catch(x){}})}catch(e){}}
+function pushMin(o){if(!FB||!ses)return;var m=byId("cmin",o.id);if(m&&m.nombre===o.nombre&&m.ruta===(o.ruta||""))return;
+  var d={id:o.id,nombre:o.nombre,ruta:o.ruta||"",creado:o.creado||0};if(m)m.ruta=d.ruta,m.nombre=d.nombre;else data.cmin.push(d);
+  try{FB.F.setDoc(FB.F.doc(FB.db,"cmin",o.id),d).catch(function(){})}catch(e){}}
+function put(c,o){
+  if(c==="clientes")pushMin(o);
+  var a=data[c],i=-1;
+  for(var j=0;j<a.length;j++)if(a[j].id===o.id){i=j;break}
+  if(i>=0)a[i]=o;else a.push(o);
+  pushDoc(c,o);
+}
+function rem(c,id){
+  var o=byId(c,id);data[c]=data[c].filter(function(x){return x.id!==id});
+  if(c==="clientes"){data.cmin=data.cmin.filter(function(x){return x.id!==id});if(FB)FB.F.deleteDoc(FB.F.doc(FB.db,"cmin",id)).catch(function(){})}
+  if(FB&&o){try{FB.F.deleteDoc(ruteo(c,o)).catch(function(){})}catch(e){}}
+}
+function moverCliente(c,nueva){var vieja=c.ruta;
+  ["notas","movs"].forEach(function(col){data[col].filter(function(x){return x.clienteId===c.id}).forEach(function(x){
+    if(FB)FB.F.deleteDoc(FB.F.doc(FB.db,"r",rk(vieja),col,x.id)).catch(function(){});x.ruta=nueva;put(col,x)})});
+  if(FB)FB.F.deleteDoc(FB.F.doc(FB.db,"r",rk(vieja),"clientes",c.id)).catch(function(){});
+  c.ruta=nueva;put("clientes",c)}
+/* ---------- conexión: usuarios (Auth) y datos (Firestore) ---------- */
+function fbInit(){var b="https://www.gstatic.com/firebasejs/"+FBV+"/";
+  return Promise.all([import(b+"firebase-app.js"),import(b+"firebase-auth.js"),import(b+"firebase-firestore.js")]).then(function(m){
+    var A=m[0],Au=m[1],F=m[2],app=A.initializeApp(FBCFG),db;
+    try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
+    FB={A:A,Au:Au,F:F,app:app,auth:Au.getAuth(app),db:db}})}
+function softRender(){var ae=document.activeElement;if(!ae||!/INPUT|SELECT|TEXTAREA/.test(ae.tagName))render()}
+function stopSync(){unsubs.forEach(function(f){try{f()}catch(e){}});unsubs=[];buckets={};COLS.forEach(function(c){data[c]=[]})}
+function rebuild(c){var o=[],seen={};Object.keys(buckets[c]||{}).forEach(function(k){buckets[c][k].forEach(function(x){if(!seen[x.id]){seen[x.id]=1;o.push(x)}})});data[c]=o}
+function listen(c,key,q){unsubs.push(FB.F.onSnapshot(q,function(sn){
+  buckets[c]=buckets[c]||{};buckets[c][key]=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o});rebuild(c);
+  var ch=$("chip");if(ch){ch.textContent=sn.metadata&&sn.metadata.fromCache?"Sin conexión (se guarda y sube solo)":"En vivo";ch.classList.toggle("live",!(sn.metadata&&sn.metadata.fromCache))}
+  softRender()},function(e){try{console.warn("lectura bloqueada",c,e&&e.code)}catch(x){}}))}
+function startSync(){stopSync();var F=FB.F,db=FB.db,jefe=isJefe(),me=jefe?"Jefe":ses.nombre;
+  var keys=jefe?Object.keys(RK).map(function(k){return RK[k]}).concat(["_sin"]):(ses.k||"").split(",").filter(Boolean);
+  ["clientes","notas","movs"].forEach(function(c){keys.forEach(function(k){listen(c,k,F.collection(db,"r",k,c))})});
+  var d0=new Date();d0.setDate(d0.getDate()-30);
+  listen("pedidos","all",F.query(F.collection(db,"pedidos"),F.where("fecha",">=",d0.toLocaleDateString("sv-SE"))));
+  listen("equipo","all",F.collection(db,"equipo"));
+  listen("cmin","all",F.collection(db,"cmin"));
+  listen("tareas","all",jefe?F.collection(db,"tareas"):F.query(F.collection(db,"tareas"),F.where("para","array-contains",me)));
+  listen("notifs","all",F.query(F.collection(db,"notifs"),F.where("para","array-contains",me)));
+  listen("plantillas","all",F.query(F.collection(db,"plantillas"),F.where("autor","==",me)));
+  if(jefe)listen("actividad","all",F.query(F.collection(db,"actividad"),F.orderBy("ts","desc"),F.limit(100)))}
+function loadDir(){if(!FB)return;FB.F.getDocs(FB.F.collection(FB.db,"directorio")).then(function(sn){dirList=sn.docs.map(function(d){return d.data()}).sort(function(a,b){return a.nombre.localeCompare(b.nombre)});softRender()}).catch(function(){})}
+function entrar(u){
+  if(meUnsub){try{meUnsub()}catch(e){}meUnsub=null}
+  if((u.email||"")===JEFE_EMAIL){ses={rol:"jefe",nombre:"Jefe",uid:u.uid};loginMode=null;tab="";startSync();render();return}
+  meUnsub=FB.F.onSnapshot(FB.F.doc(FB.db,"equipo",u.uid),function(sn){
+    if(!sn.exists()){stopSync();ses=null;fbErr="Tu usuario todavía no tiene acceso. Pedíselo al jefe.";render();return}
+    var d=sn.data(),k=(d.rutasKey||[]).join(","),nuevo=!ses||ses.uid!==u.uid||ses.k!==k;
+    fbErr="";ses={rol:"rep",nombre:d.nombre,uid:u.uid,k:k,cambiar:d.cambiada===false};loginMode=null;
+    if(nuevo)startSync();render()},function(){fbErr="No se pudo leer tu usuario.";render()})}
+function fbStart(){fbInit().then(function(){
+  FB.Au.onAuthStateChanged(FB.auth,function(u){authReady=true;
+    if(!u){if(meUnsub){try{meUnsub()}catch(e){}meUnsub=null}stopSync();ses=null;render();loadDir();return}
+    entrar(u)});loadDir()
+}).catch(function(e){authReady=true;fbErr="No se pudo conectar con el servidor. Revisá tu internet.";try{console.warn(e)}catch(x){}render()})}
+function doSignOut(){loginMode=null;sel=null;nuevo=false;tab="";if(FB)FB.Au.signOut(FB.auth).catch(function(){})}
+function crearAcceso(nombre,pin){
+  var nm="sec"+Date.now(),app2=FB.A.initializeApp(FBCFG,nm),au2=FB.Au.getAuth(app2);
+  return FB.Au.createUserWithEmailAndPassword(au2,emailDe(nombre),padPin(pin)).then(function(cr){var uid=cr.user.uid;return FB.Au.signOut(au2).then(function(){return uid})}).then(function(uid){try{FB.A.deleteApp(app2)}catch(e){}return uid},function(e){try{FB.A.deleteApp(app2)}catch(x){}throw e})}
+function altaUsuario(nombre,tipo,rutas,rutaPed,pin){return crearAcceso(nombre,pin).then(function(uid){
+  var email=emailDe(nombre);put("equipo",{id:uid,nombre:nombre,tipo:tipo,rutasCli:rutas,rutasKey:rutas.map(rk),rutaPed:rutaPed||"",email:email,cambiada:false});
+  return FB.F.setDoc(FB.F.doc(FB.db,"directorio",slug(nombre)),{nombre:nombre,email:email}).then(function(){logAct("Agregó repartidor",nombre)})})}
+function byId(c,id){return data[c].filter(function(x){return x.id===id})[0]}
+/* ---------- usuarios, rutas y permisos (la regla vive acá; con servidor propio se repite en las reglas de la base) ---------- */
+var SEED=[["Mauricio","ocasional",[],"Vista Flores"],["Ezequiel","chofer",["San Carlos","Tupungato"],"Tupungato"],["Rodrigo Valenzuela","ocasional",[],"San Carlos"],["Rodrigo Albert","chofer",["Tunuyán"],"Tunuyán"],["Diego Arancibia","chofer",["Vista Flores","El Cordón del Plata"],"El Cordón del Plata"]];
+function seedEquipoLocal(){SEED.forEach(function(x){
+  var e=data.equipo.filter(function(y){return y.nombre.toLowerCase()===x[0].toLowerCase()})[0];
+  if(!e)put("equipo",{id:"u_"+x[0].toLowerCase().replace(/[^a-z]/g,""),nombre:x[0],tipo:x[1],rutasCli:x[2],rutaPed:x[3]});
+  else if(!e.rutasCli&&!e.tipo){e.tipo=x[1];e.rutasCli=x[2];e.rutaPed=x[3];put("equipo",e)}})}
+var JPK="reparto_jefepin_v1", loginName="";
+function hashPin(id,pin){var h1=0xdeadbeef^0,h2=0x41c6ce57^0,str=id+"|"+pin;for(var i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+function jefePin(){try{return localStorage.getItem(JPK)||""}catch(e){return ""}}
+function vLogin(){
+  if(ses&&ses.cambiar){loginMode="crear";loginName=ses.nombre}
+  if(!authReady&&!fbErr)return '<div class="card"><h2>Conectando…</h2><div class="note">Un momento.</div></div>';
+  return (fbErr?'<div class="warnbar">'+esc(fbErr)+'</div>':'')+vLogin0()}
+function isJefe(){return !!ses&&ses.rol==="jefe"}
+function yo(){return ses&&ses.rol==="rep"?data.equipo.filter(function(e){return e.nombre===ses.nombre})[0]:null}
+function misRutas(){if(isJefe())return RUTAS.slice();var u=yo();return u&&u.rutasCli?u.rutasCli:[]}
+function puedeCli(c){return !!c&&(isJefe()||(!!c.ruta&&misRutas().indexOf(c.ruta)>=0))}
+function cliVis(){return data.clientes.filter(puedeCli)}
+function logAct(tipo,ref){if(!ses)return;put("actividad",{id:uid(),usuario:ses.nombre,rol:ses.rol,ts:Date.now(),tipo:tipo,ref:ref||""})}
+var NLK="reparto_notif_leidas_v1";
+function nLeidas(){try{return JSON.parse(localStorage.getItem(NLK)||"{}")}catch(e){return {}}}
+function notifsMias(){if(!ses)return[];var me=isJefe()?"Jefe":ses.nombre;return data.notifs.filter(function(n){return (n.para||[]).indexOf(me)>=0}).sort(function(a,b){return b.ts-a.ts})}
+function notificar(tipo,c){
+  if(!ses||ses.rol!=="rep")return;
+  var para=["Jefe"];data.equipo.forEach(function(e){if(e.nombre!==ses.nombre&&(e.rutasCli||[]).indexOf(c.ruta)>=0)para.push(e.nombre)});
+  put("notifs",{id:uid(),tipo:tipo,autor:ses.nombre,clienteId:c.id,clienteNombre:c.nombre,ruta:c.ruta||"",ts:Date.now(),para:para})}
+function dias(ts){if(!ts)return null;return Math.floor((Date.now()-ts)/86400000)}
+function hace(ts){var d=dias(ts);if(d===null)return"sin visitas";if(d===0)return"hoy";if(d===1)return"ayer";return"hace "+d+" días"}
+function fechaHora(ts){return new Date(ts).toLocaleString("es-AR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
+function badge(e){return '<span class="badge '+esc(e||"ok")+'">'+esc(EST[e||"ok"])+'</span>'}
+
+/* ---------- login ---------- */
+function vLogin0(){
+  if(loginMode==="rep"){
+    var op=dirList.map(function(e){return '<option>'+esc(e.nombre)+'</option>'}).join("");
+    return '<div class="card"><h2>Soy repartidor</h2><label>Elegí tu nombre</label><select id="nom">'+op+'</select><label>Tu clave (4 dígitos)</label><input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off"><div class="note">Si es tu primera vez, dejala vacía y tocá Entrar: ahí creás tu clave.</div><button class="btn" data-act="entrarRep">Entrar</button><button class="btn sec" data-act="volver">Volver</button><div class="note">Si no aparecés en la lista, pedile al jefe que te agregue.</div><div id="err" class="note"></div></div>';
+  }
+  if(loginMode==="crear"||loginMode==="crearJefe"){
+    return '<div class="card"><h2>Creá tu clave</h2><div class="note">'+(loginMode==="crear"?'Hola '+esc(loginName)+'. ':'')+'Elegí una clave de 4 dígitos. La vas a usar cada vez que entres.</div><label>Clave nueva</label><input id="pin1" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off"><label>Repetila</label><input id="pin2" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off"><button class="btn" data-act="crearpin">Guardar y entrar</button><button class="btn sec" data-act="volver">Volver</button><div id="err" class="note"></div></div>';
+  }
+  if(loginMode==="jefe"){
+    return '<div class="card"><h2>Soy el jefe</h2><label>Clave</label><input id="pin" type="password" inputmode="numeric" placeholder="Tu clave"><button class="btn" data-act="entrarJefe">Entrar</button><button class="btn sec" data-act="volver">Volver</button><button class="x" style="display:block;margin:10px auto 0" data-act="jefecrear">Primera vez: crear cuenta de jefe</button><div id="err" class="note"></div></div>';
+  }
+  return '<div class="card"><h2>¿Quién sos?</h2><button class="btn" data-act="modoRep">🚚 Soy repartidor</button><button class="btn sec" data-act="modoJefe">👔 Soy el jefe</button><div class="note">Cada uno ve su pantalla. Entrá con tu nombre y tu clave de 4 dígitos.</div></div>';
+}
+
+/* ---------- clientes (compartido) ---------- */
+function rutaOk(c,rf){return !rf||(rf==="__none"?!c.ruta:c.ruta===rf)}
+function rutaOpts(sel0,sin,lista){return (sin?'<option value="">'+sin+'</option>':'')+(lista||RUTAS).map(function(r){return '<option value="'+esc(r)+'"'+(sel0===r?' selected':'')+'>'+esc(r)+'</option>'}).join("")}
+function listaHTML(rf,noq){
+  var t=noq?"":q.trim().toLowerCase();
+  var l=cliVis().filter(function(c){return (!t||c.nombre.toLowerCase().indexOf(t)>=0)&&rutaOk(c,rf)}).sort(function(a,b){return a.nombre.localeCompare(b.nombre)});
+  if(!l.length)return '<div class="empty">'+(cliVis().length?(rf?'No hay clientes en esta ruta':'No hay coincidencias'):(isJefe()||misRutas().length?'Todavía no hay clientes. Agregá el primero.':'Todavía no tenés rutas de clientes asignadas. Pedíselo al jefe.'))+'</div>';
+  return l.map(function(c){var s=saldoDe(c.id),at=atrasoDe(c.id);
+    var sd=s>0?'<div style="text-align:right;margin-top:4px"><b style="color:'+(at?'var(--bad)':'var(--warn)')+'">'+esc(money.format(s))+'</b>'+(at?'<div class="k">atrasado</div>':'')+'</div>':'';
+    return '<div class="item tap" data-act="open" data-id="'+esc(c.id)+'"><div><b>'+esc(c.nombre)+'</b><small>'+(rf?'':(c.ruta?esc(c.ruta)+' · ':''))+'Última visita: '+esc(hace(c.ultima))+'</small></div><div style="text-align:right">'+badge(c.estado)+sd+'</div></div>'}).join("");
+}
+function vClientes(){
+  return '<div class="card"><input id="q" placeholder="Buscar cliente" value="'+esc(q)+'"><label>Ruta</label><select id="rfil"><option value="">'+(isJefe()?'Todas las rutas':'Todas mis rutas')+'</option>'+misRutas().map(function(r){return '<option value="'+esc(r)+'"'+(rutaF===r?' selected':'')+'>'+esc(r)+'</option>'}).join("")+(isJefe()?'<option value="__none"'+(rutaF==="__none"?' selected':'')+'>Sin ruta</option>':'')+'</select>'+(isJefe()||misRutas().length?'<button class="btn sm" style="margin-top:10px;width:100%" data-act="nuevo">+ Nuevo cliente</button>':'')+'<button class="x" style="display:block;margin:10px auto 0" data-act="cmenu">'+(cliMenu?"Menos opciones ▲":"Más opciones ▼")+'</button>'+((cliMenu&&(isJefe()||misRutas().length))?'<button class="btn sec sm" style="margin-top:8px;width:100%" data-act="masivo">Mensaje a varios por WhatsApp</button>'+(isJefe()?'<button class="btn sec sm" style="margin-top:8px;width:100%" data-act="importar">Importar clientes de la planilla</button>':''):'')+(impMsg?'<div class="note">'+esc(impMsg)+'</div>':'')+'</div><div class="card" id="lista">'+listaHTML(rutaF)+'</div>';
+}
+function vNuevo(){
+  var ult=nuevoLista.length?'<div class="note" style="color:var(--ok)">✓ Agregados ('+nuevoLista.length+'): '+nuevoLista.map(esc).join(", ")+'</div>':'';
+  return '<div class="card"><h2>Nuevo cliente</h2><label>Nombre del comercio o cliente</label><input id="ncn" placeholder="Ej: Carnicería Pérez" autocomplete="off"><label>Ruta</label><select id="ncr">'+(isJefe()?rutaOpts(nuevaRuta===null?rutaSel:nuevaRuta,"Sin ruta"):rutaOpts(nuevaRuta===null?rutaSel:nuevaRuta,"",misRutas()))+'</select><button class="btn" data-act="guardarCli">Agregar cliente</button><button class="btn sec" data-act="volver">Terminar</button><div id="err" class="note"></div>'+ult+'</div>';
+}
+function cuentaTxt(c,s){return s>0?(atrasoDe(c.id)?'Debe · arrastra deuda de semanas anteriores':'Debe · tiene que quedar cancelado el sábado'):s<0?'A favor del cliente':'Al día'}
+function vDetalle(){
+  var c=byId("clientes",sel);if(!c||!puedeCli(c)){sel=null;return vClientes()}
+  if(draftEstado===null)draftEstado=c.estado||"ok";
+  var ns=data.notas.filter(function(n){return n.clienteId===c.id}).sort(function(a,b){return b.ts-a.ts}).slice(0,8);
+  var tp=data.tareas.filter(function(t){return !t.hecha&&t.cliente===c.nombre});
+  var h=ns.length?ns.map(function(n){return '<div class="hist"><small>'+esc(fechaHora(n.ts))+' · '+esc(n.autor)+' · '+esc(EST[n.estado]||"")+'</small><div>'+esc(n.texto||"(sin nota)")+'</div></div>'}).join(""):'<div class="empty">Sin visitas registradas</div>';
+  var tareas=tp.length?'<div class="card"><h2>Tareas pendientes</h2>'+tp.map(function(t){return '<div class="item"><div>'+esc(t.texto)+'<small>para '+esc(t.asignado)+'</small></div></div>'}).join("")+'</div>':'';
+  var s=saldoDe(c.id);
+  var head='<div class="card"><button class="x" data-act="volver">← Volver</button><div class="nombre">'+esc(c.nombre)+'</div><div class="note">'+esc(c.ruta||"Sin ruta")+' · '+badge(c.estado)+' · última visita: '+esc(hace(c.ultima))+'</div><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:10px"><div><div class="k">Saldo</div><div class="big">'+esc(money.format(s))+'</div></div><div class="k" style="text-align:right;max-width:55%">'+esc(cuentaTxt(c,s))+'</div></div></div>';
+  var tabs='<div class="ftabs">'+[["cuenta","Cuenta"],["visita","Visita"],["wa","WhatsApp"]].concat(isJefe()?[["enc","Encargo"]]:[]).concat([["mas","Más"]]).map(function(t){return '<button data-act="ftab" data-v="'+t[0]+'" class="'+(fTab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join("")+'</div>';
+  var body;
+  if(fTab==="visita")body='<div class="card"><h2>¿Cómo quedó hoy?</h2><div class="seg">'+["ok","reclamo","riesgo"].map(function(e){return '<button data-act="est" data-v="'+e+'" class="'+(draftEstado===e?'on':'')+'">'+esc(EST[e])+'</button>'}).join("")+'</div><label>Nota (opcional)</label><textarea id="nota" placeholder="Ej: reclamó por la grasa, pidió más kilos el jueves">'+esc(draftNota)+'</textarea><button class="btn" data-act="guardarVisita">Guardar visita</button></div>'+tareas+'<div class="card"><h2>Historial de visitas</h2>'+h+'</div>';
+  else if(fTab==="wa")body=vWa(c);
+  else if(fTab==="enc"&&isJefe()){var rs0=destinos("__cliente",c.nombre);body='<div class="card"><h2>Encargo sobre este cliente</h2><div class="note">Le llega a: '+(rs0.length?esc(rs0.join(", ")):'nadie todavía (asigná la ruta '+esc(c.ruta||"")+' desde Equipo)')+'</div>'+encBloque("cli:"+c.id)+'</div>'}
+  else if(fTab==="mas")body=!isJefe()?'<div class="card"><h2>Más</h2><div class="note">Para mover este cliente de ruta o eliminarlo, avisale al jefe.</div></div>':'<div class="card"><h2>Ruta</h2><select id="cruta">'+rutaOpts(c.ruta||"","Sin ruta")+'</select></div><div class="card"><h2>Eliminar cliente</h2><div class="note">Borra el cliente con todo su historial. No se puede deshacer.</div><button class="x" style="color:var(--bad);margin-top:8px" data-act="'+(confirmId==="cli:"+c.id?'delcli':'askcli')+'" data-id="'+esc(c.id)+'">'+(confirmId==="cli:"+c.id?'Confirmar: eliminar cliente y todo su historial':'Eliminar cliente')+'</button></div>';
+  else body=vMov(c);
+  return head+tabs+body;
+}
+
+/* ---------- repartidor ---------- */
+function avisosMios(){return data.tareas.filter(function(t){return t.tipo==="aviso"&&(t.para||[]).indexOf(ses.nombre)>=0&&Date.now()-t.ts<7*86400000}).sort(function(a,b){return b.ts-a.ts})}
+function misTareas(){return data.tareas.filter(function(t){return t.tipo!=="aviso"&&!t.hecha&&(t.para?t.para.indexOf(ses.nombre)>=0:(t.asignado==="Todos"||t.asignado===ses.nombre))}).sort(function(a,b){return a.ts-b.ts})}
+function vRuta(){
+  var mr=misRutas();
+  var sinRuta=isJefe()&&data.clientes.some(function(c){return !c.ruta});
+  if(!rutaSel||mr.indexOf(rutaSel)<0&&rutaSel!=="__none"){var first=mr.filter(function(r){return cliVis().some(function(c){return c.ruta===r})})[0];rutaSel=first||mr[0]||""}
+  var cnt=function(r){return cliVis().filter(function(c){return r==="__none"?!c.ruta:c.ruta===r}).length};
+  var chips=mr.length?'<div class="chips">'+mr.concat(sinRuta?["__none"]:[]).map(function(r){return '<button data-act="rsel" data-v="'+esc(r)+'" class="'+(rutaSel===r?'on':'')+'">'+esc(r==="__none"?"Sin ruta":r)+' ('+cnt(r)+')</button>'}).join("")+'</div>':'<div class="note">Todavía no tenés rutas de clientes asignadas. Podés cargar y consultar pedidos, y el jefe te puede asignar una ruta.</div>';
+  var av=avisosMios();
+  var avisos=av.length?'<div class="card"><h2>📢 Avisos del jefe</h2>'+av.map(function(t){return '<div class="item"><div style="flex:1;min-width:0"><b>'+esc(t.texto||"🎤 Mensaje de audio")+'</b><small>'+esc(hace(t.ts))+'</small>'+audioTag(t)+'</div></div>'}).join("")+'</div>':'';
+  var l=misTareas();
+  var hechas=data.tareas.filter(function(t){return t.hecha&&t.hechaPor===ses.nombre&&Date.now()-t.hechaTs<86400000}).sort(function(a,b){return b.hechaTs-a.hechaTs});
+  var tareas='<div class="card"><h2>Tareas del jefe</h2>'+(l.length?l.map(function(t){return '<div class="item"><div style="flex:1;min-width:0"><b>'+esc(t.texto||"🎤 Mensaje de audio")+'</b><small>'+(t.cliente?esc(t.cliente)+' · ':'')+'del jefe · '+esc(hace(t.ts))+'</small>'+audioTag(t)+'</div><button class="btn sm" data-act="done" data-id="'+esc(t.id)+'">Hecho</button></div>'}).join(""):'<div class="empty">Sin tareas pendientes ✅</div>')+'</div>';
+  var hh=hechas.length?'<div class="card"><h2>Hechas hoy</h2>'+hechas.map(function(t){return '<div class="item done">'+esc(t.texto)+'</div>'}).join("")+'</div>':'';
+  var cli=mr.length?'<div class="card"><h2>Clientes · '+esc(rutaSel==="__none"?"Sin ruta":rutaSel)+'</h2>'+listaHTML(rutaSel,true)+'<button class="btn sec sm" style="margin-top:10px;width:100%" data-act="nuevo">+ Nuevo cliente en esta ruta</button></div>':'';
+  return avisos+'<div class="card"><h2>Mi ruta</h2>'+chips+'</div>'+(l.length?tareas+cli:cli+tareas)+hh;
+}
+/* ---------- jefe ---------- */
+function atencion(){
+  return data.clientes.filter(function(c){var d=dias(c.ultima);return atrasoDe(c.id)||c.estado==="riesgo"||c.estado==="reclamo"||(d!==null&&d>=14)}).sort(function(a,b){var p={riesgo:0,reclamo:1,ok:2};return (p[a.estado||"ok"]-p[b.estado||"ok"])||((a.ultima||0)-(b.ultima||0))});
+}
+function ultimaNota(c){var n=data.notas.filter(function(x){return x.clienteId===c.id&&x.texto}).sort(function(a,b){return b.ts-a.ts})[0];return n?n.texto:""}
+function vPanel(){
+  var cnt={ok:0,reclamo:0,riesgo:0};data.clientes.forEach(function(c){cnt[c.estado||"ok"]++});
+  var at=atencion(),pend=data.tareas.filter(function(t){return !t.hecha}).length;
+  var al=at.length?at.map(function(c){var n=ultimaNota(c),d=dias(c.ultima);return '<div class="item tap" data-act="open" data-ft="visita" data-id="'+esc(c.id)+'"><div><b>'+esc(c.nombre)+'</b><small>'+(c.ruta?esc(c.ruta)+' · ':'')+esc(hace(c.ultima))+(d!==null&&d>=14&&c.estado==="ok"?' · sin visitar':'')+(n?' · '+esc(n.slice(0,70)):'')+'</small></div>'+badge(c.estado)+'</div>'}).join(""):'<div class="empty">Todo tranquilo 👌</div>';
+  var rec=data.notas.slice().sort(function(a,b){return b.ts-a.ts}).slice(0,8).map(function(n){var ok=puedeCli(byId("clientes",n.clienteId));return '<div class="hist'+(ok?' tap':'')+'"'+(ok?' style="cursor:pointer" data-act="open" data-ft="visita" data-id="'+esc(n.clienteId)+'"':'')+'><small>'+esc(fechaHora(n.ts))+' · '+esc(n.autor)+' · '+esc(n.clienteNombre)+' · '+esc(EST[n.estado]||"")+'</small><div>'+esc(n.texto||"(sin nota)")+'</div></div>'}).join("")||'<div class="empty">Todavía no hay visitas cargadas</div>';
+  return '<div class="card"><div class="grid3"><div><div class="big">'+cnt.ok+'</div><div class="k">😀 Conformes</div></div><div><div class="big">'+cnt.reclamo+'</div><div class="k">😐 Reclamos</div></div><div><div class="big">'+cnt.riesgo+'</div><div class="k">😠 Por perder</div></div></div><div class="note">Tareas pendientes en la calle: '+pend+'</div></div>'+
+  '<div class="card"><h2>Necesitan atención</h2>'+al+'</div><div class="card"><h2>Últimas visitas</h2>'+rec+'</div>';
+}
+function vTareas(){
+  var pend=data.tareas.filter(function(t){return !t.hecha&&t.tipo!=="aviso"}).sort(function(a,b){return a.ts-b.ts});
+  var hech=data.tareas.filter(function(t){return t.hecha&&t.tipo!=="aviso"}).sort(function(a,b){return b.hechaTs-a.hechaTs}).slice(0,8);
+  var avs=data.tareas.filter(function(t){return t.tipo==="aviso"}).sort(function(a,b){return b.ts-a.ts}).slice(0,8);
+  var row=function(t,isDone){return '<div class="item'+(isDone?' done':'')+'"><div style="flex:1;min-width:0"><b>'+esc(t.texto||"🎤 Mensaje de audio")+'</b><small>'+(t.cliente?esc(t.cliente)+' · ':'')+'para '+esc(asigTxt(t.asignado,t.cliente))+(isDone?' · hecha por '+esc(t.hechaPor)+' '+esc(hace(t.hechaTs)):'')+'</small>'+audioTag(t)+'</div>'+(isDone?'':(confirmId===t.id?'<button class="x" data-act="deltask" data-id="'+esc(t.id)+'">Confirmar borrar</button>':'<button class="x" data-act="askdel" data-id="'+esc(t.id)+'">Borrar</button>'))+'</div>'};
+  return '<div class="card"><h2>📢 Mensaje a todos</h2><div class="note">Un mensaje o audio que les llega a todo el equipo y suena en su campanita 🔔. Solo informa.</div><textarea id="tt" placeholder="Escribí el mensaje (o grabá un audio)">'+esc(dtT)+'</textarea>'+grabBloque()+
+  '<button class="btn" data-act="addtask">Enviar a todos</button><div id="err" class="note">'+(encOk?esc(encOk):'')+'</div></div>'+
+  '<div class="card"><h2>Mensajes enviados</h2>'+(avs.length?avs.map(function(t){return row(t,false)}).join(""):'<div class="empty">Todavía no enviaste mensajes</div>')+'</div>'+
+  '<div class="card"><h2>Encargos pendientes</h2><div class="note">Los encargos se mandan desde la ficha del cliente (pestaña Encargo) o desde Equipo, tocando al chofer.</div>'+(pend.length?pend.map(function(t){return row(t,false)}).join(""):'<div class="empty">No hay encargos pendientes</div>')+'</div>'+
+  '<div class="card"><h2>Encargos hechos</h2>'+(hech.length?hech.map(function(t){return row(t,true)}).join(""):'<div class="empty">Todavía nada</div>')+'</div>';
+}
+
+/* ---------- pedidos ---------- */
+function pedOf(cid){return byId("pedidos",pedFecha+"_"+cid)}
+function pedidosDe(ruta){return data.pedidos.filter(function(p){if(p.fecha!==pedFecha)return false;var c=byId("cmin",p.clienteId);return c&&(ruta==="__all"||c.ruta===ruta)})}
+function resumenPed(p){if(!p)return"";var o=[];PROD.forEach(function(x){var v=p.q&&p.q[x[0]];if(v)o.push(x[1]+" "+String(v).replace(".",","))});if(p.detalle)o.push("📝 "+p.detalle);return o.join(" · ")}
+function sumPed(list){var t={};PROD.forEach(function(x){t[x[0]]=0});list.forEach(function(p){PROD.forEach(function(x){t[x[0]]=r2(t[x[0]]+((p.q&&p.q[x[0]])||0))})});return t}
+function totHTML(t){var o=PROD.filter(function(x){return t[x[0]]}).map(function(x){return '<span class="badge">'+esc(x[1])+' <b>'+esc(String(t[x[0]]).replace(".",","))+'</b></span>'});return o.length?o.join(" "):'<span class="k">Sin pedidos</span>'}
+function totList(t){var r=PROD.filter(function(x){return t[x[0]]}).map(function(x){return '<div class="item"><div>'+esc(x[1])+'</div><b>'+esc(String(t[x[0]]).replace(".",","))+'</b></div>'}).join("");return r||'<div class="empty">Sin pedidos</div>'}
+function pedEditable(p){return !p||isJefe()||!p.autor||p.autor===(ses&&ses.nombre)}
+function vPedEdit(){
+  var c=byId("cmin",pedSel);if(!c){pedSel=null;return""}
+  var p=pedOf(c.id),ro=!!p&&!pedEditable(p);
+  if(ro)return '<div class="card"><button class="x" data-act="pcancel">← Volver</button><div class="nombre">'+esc(c.nombre)+'</div><div class="note">'+esc(c.ruta||"Sin ruta")+'</div>'+totList(sumPed([p]))+(p.detalle?'<div class="hist"><small>Detalle</small><div>'+esc(p.detalle)+'</div></div>':'')+'<div class="note">Cargado por '+esc(p.autor||"?")+' · '+esc(fechaHora(p.creado||p.ts))+'. Solo '+esc(p.autor||"quien lo cargó")+' o el jefe pueden modificarlo.</div></div>';
+  var inputs=PROD.map(function(x){var v=p&&p.q&&p.q[x[0]]?String(p.q[x[0]]).replace(".",","):"";return '<div><label>'+esc(x[1])+'</label><input id="pq_'+x[0]+'" type="text" inputmode="decimal" placeholder="0" value="'+esc(v)+'" autocomplete="off"></div>'}).join("");
+  return '<div class="card"><button class="x" data-act="pcancel">← Volver</button><div class="nombre">'+esc(c.nombre)+'</div><div class="note">'+esc(c.ruta||"Sin ruta")+'</div>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">'+inputs+'</div>'+
+  '<label>Detalle (otros productos, aclaraciones)</label><textarea id="pdet" placeholder="Ej: 2 kg de costilla, dejar en la puerta">'+esc(p?p.detalle||"":"")+'</textarea>'+
+  '<button class="btn" data-act="pguardar">Guardar pedido</button>'+(p?'<button class="btn sec" data-act="pdel">Borrar pedido</button><div class="note">Cargado por '+esc(p.autor||"?")+' · '+esc(fechaHora(p.creado||p.ts))+'</div>':'')+'</div>';
+}
+function vPedidos(){
+  if(!pedRuta){var u0=yo(),f=u0&&u0.rutaPed&&RUTAS.indexOf(u0.rutaPed)>=0?u0.rutaPed:RUTAS.filter(function(r){return data.cmin.some(function(c){return c.ruta===r})})[0];pedRuta=f||RUTAS[0]}
+  var fechaTxt=new Date(pedFecha+"T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"numeric"});
+  var chips='<div class="chips">'+RUTAS.concat(["__all"]).map(function(r){var n=pedidosDe(r).length;return '<button data-act="pruta" data-v="'+esc(r)+'" class="'+(pedRuta===r?'on':'')+'">'+esc(r==="__all"?"Total del día":r)+' ('+n+')</button>'}).join("")+'</div>';
+  var head='<div class="card"><div class="dia"><button data-act="pdia" data-v="-1" aria-label="Día anterior">‹</button><input id="pfecha" type="date" value="'+esc(pedFecha)+'"><button data-act="pdia" data-v="1" aria-label="Día siguiente">›</button></div><div class="note">'+esc(fechaTxt)+(pedFecha===new Date().toLocaleDateString("sv-SE")?' · se entrega hoy':'')+' · a las 15:00 pasa sola al día siguiente</div>'+(pedManual&&pedFecha!==defaultPedFecha()?'<button class="btn sec sm" style="margin-top:8px" data-act="pauto">Volver al día automático</button>':'')+'<div style="margin-top:10px">'+chips+'</div></div>';
+  if(pedSel)return vPedEdit();
+  if(pedRuta==="__all"){
+    var all=pedidosDe("__all");
+    var porRuta=RUTAS.map(function(r){var l=pedidosDe(r);return '<div class="card"><h2>'+esc(r)+' <span class="k" style="font-weight:400">· '+l.length+' pedidos</span></h2>'+totList(sumPed(l))+'</div>'}).join("");
+    var dets=all.filter(function(p){return p.detalle}).map(function(p){return '<div class="hist"><small>'+esc(p.clienteNombre)+'</small><div>'+esc(p.detalle)+'</div></div>'}).join("");
+    return head+'<div class="card"><h2>Total del pedido de reparto <span class="k" style="font-weight:400">· '+all.length+' pedidos</span></h2>'+totList(sumPed(all))+shareBtn("__all")+'</div><h2 style="margin:4px 2px 8px">Total por ruta</h2>'+porRuta+(dets?'<div class="card"><h2>Detalles</h2>'+dets+'</div>':'');
+  }
+  var cl=data.cmin.filter(function(c){return c.ruta===pedRuta}).sort(function(a,b){return (a.creado||0)-(b.creado||0)||a.nombre.localeCompare(b.nombre)});
+  var rows=cl.length?cl.map(function(c){var p=pedOf(c.id),r=resumenPed(p);return '<div class="item tap" data-act="psel" data-id="'+esc(c.id)+'"><div><b>'+esc(c.nombre)+'</b><small>'+(r?esc(r)+(p&&p.autor?' · cargó '+esc(p.autor):''):'Sin pedido')+'</small></div>'+(p?'<span class="badge ok">✓</span>':'')+'</div>'}).join(""):'<div class="empty">No hay clientes en esta ruta. Cargalos desde Clientes.</div>';
+  return head+'<div class="card"><h2>'+esc(pedRuta)+'</h2>'+rows+'</div><div class="card"><h2>Total de la ruta</h2>'+totList(sumPed(pedidosDe(pedRuta)))+shareBtn(pedRuta)+'</div>';
+}
+
+/* ---------- whatsapp ---------- */
+var WAK="reparto_wa_v1";
+function loadWa(){try{var o=JSON.parse(localStorage.getItem(WAK)||"{}");draftWa=o.w||"";masMsg=o.m||""}catch(e){}}
+function saveWa(){try{localStorage.setItem(WAK,JSON.stringify({w:draftWa,m:masMsg}))}catch(e){}}
+function misPl(){return data.plantillas.filter(function(p){return ses&&p.autor===ses.nombre}).sort(function(a,b){return a.nombre.localeCompare(b.nombre)})}
+function plBloque(t){
+  var l=misPl();
+  var lista=l.length?l.map(function(p){return '<div class="item"><div><b>'+esc(p.nombre)+'</b><small>'+esc(p.texto.slice(0,70))+'</small></div><div style="display:flex;gap:10px;align-items:center"><button class="btn sm" data-act="plcarga" data-t="'+t+'" data-id="'+esc(p.id)+'">Usar</button>'+(confirmId==="pl:"+p.id?'<button class="x" data-act="pldel" data-id="'+esc(p.id)+'">Confirmar</button>':'<button class="x" data-act="plask" data-id="'+esc(p.id)+'">Borrar</button>')+'</div></div>'}).join(""):'<div class="note">Todavía no guardaste plantillas. Escribí un mensaje, ponele un nombre y guardalo.</div>';
+  return '<label>Mis plantillas</label>'+lista+'<div class="row" style="margin-top:8px"><input id="plnom" placeholder="Nombre de la plantilla" value="'+esc(draftPlNom)+'" autocomplete="off"><button class="btn sm" data-act="plsave" data-t="'+t+'">Guardar plantilla</button></div><div id="errpl" class="note"></div>';
+}
+function telWA(t){var d=String(t||"").replace(/\D/g,"").replace(/^00/,"");if(!d)return"";if(d.indexOf("54")===0)return d.indexOf("549")===0?d:"549"+d.slice(2);return "549"+d.replace(/^0/,"")}
+function waHref(tel,msg,nombre){var m=String(msg||"").replace(/\{nombre\}/gi,nombre||"");var n=telWA(tel);return "https://wa.me/"+n+"?text="+encodeURIComponent(m)}
+function waPlantilla(c,tipo){
+  if(tipo==="saldo"){var s=saldoDe(c.id);return s>0?"Hola {nombre}, tu saldo a cancelar es "+money.format(s)+". ¡Gracias!":"Hola {nombre}, tu cuenta está al día. ¡Gracias!"}
+  var p=pedOf(c.id),f=new Date(pedFecha+"T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"numeric"});
+  return p?"Hola {nombre}, tu pedido para el "+f+": "+resumenPed(p)+".":"Hola {nombre}, no tengo pedido cargado para el "+f+". ¿Querés que te lo anote?"}
+function vWa(c){
+  var href=c.tel?waHref(c.tel,draftWa,c.nombre):"";
+  return '<div class="card"><h2>WhatsApp</h2><label>Teléfono (con característica, sin 0 ni 15)</label><input id="ctel" type="text" inputmode="tel" placeholder="Ej: 2622123456" value="'+esc(c.tel||"")+'" autocomplete="off">'+
+  '<label>Mensaje (escribí lo que quieras; {nombre} se reemplaza)</label><textarea id="wamsg" placeholder="Hola {nombre}, ...">'+esc(draftWa)+'</textarea>'+
+  '<div class="seg" style="margin-top:8px"><button data-act="waplt" data-v="saldo">+ Saldo</button><button data-act="waplt" data-v="pedido">+ Pedido</button><button data-act="waplt" data-v="limpiar">Borrar</button></div>'+plBloque("wa")+
+  (c.tel?'<a class="btn" id="walink" style="display:block;text-align:center;text-decoration:none" href="'+esc(href)+'" target="_blank" rel="noopener">Abrir WhatsApp</a>':'<div class="note">Cargá el teléfono para habilitar el botón.</div>')+'</div>';
+}
+function vMasivo(){
+  var l=cliVis().filter(function(c){return rutaOk(c,masRuta)}).sort(function(a,b){return (a.creado||0)-(b.creado||0)||a.nombre.localeCompare(b.nombre)});
+  var con=l.filter(function(c){return telWA(c.tel)}),sin=l.filter(function(c){return !telWA(c.tel)});
+  var opts='<option value="">'+(isJefe()?'Todas las rutas':'Todas mis rutas')+'</option>'+misRutas().map(function(r){return '<option value="'+esc(r)+'"'+(masRuta===r?' selected':'')+'>'+esc(r)+'</option>'}).join("");
+  var enviados=con.filter(function(c){return waSent[c.id]}).length;
+  var filas=con.length?con.map(function(c){return '<div class="item"><div><b>'+esc(c.nombre)+'</b><small>'+esc(c.ruta||"Sin ruta")+'</small></div><a class="btn sm" data-act="msent" data-id="'+esc(c.id)+'" data-wa="1" data-tel="'+esc(c.tel)+'" data-n="'+esc(c.nombre)+'" href="'+esc(waHref(c.tel,masMsg,c.nombre))+'" target="_blank" rel="noopener" style="text-decoration:none">'+(waSent[c.id]?'✓ Enviado':'Enviar')+'</a></div>'}).join(""):'<div class="empty">Ningún cliente de esta ruta tiene teléfono cargado.</div>';
+  return '<div class="card"><button class="x" data-act="masvolver">← Volver</button><h2 style="margin-top:8px">Mensaje a varios</h2><div class="note">WhatsApp deja abrir un chat por vez: tocá Enviar en cada cliente y se abre su chat con el mensaje listo. {nombre} se reemplaza por el nombre de cada uno.</div>'+
+  '<label>Ruta</label><select id="mrut">'+opts+'</select><label>Mensaje</label><textarea id="mmsg" placeholder="Hola {nombre}, ...">'+esc(masMsg)+'</textarea>'+plBloque("mas")+'</div>'+
+  '<div class="card"><h2>Con teléfono ('+con.length+') <span class="k" style="font-weight:400">· enviados '+enviados+'</span></h2>'+filas+(enviados?'<button class="btn sec sm" style="margin-top:10px;width:100%" data-act="mreset">Marcar todos como no enviados</button>':'')+'</div>'+
+  (sin.length?'<div class="card"><h2>Sin teléfono ('+sin.length+')</h2><div class="note">'+sin.map(function(c){return esc(c.nombre)}).join(", ")+'</div></div>':'');
+}
+function pedTexto(ruta){
+  var l=pedidosDe(ruta),t=sumPed(l),f=new Date(pedFecha+"T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"numeric"});
+  var ln=["*Pedidos "+(ruta==="__all"?"(todas las rutas)":ruta)+"* - "+f];
+  var any=false;PROD.forEach(function(x){if(t[x[0]]){any=true;ln.push(x[1]+": "+String(t[x[0]]).replace(".",","))}});
+  if(!any)ln.push("Sin pedidos");
+  if(ruta==="__all"){RUTAS.forEach(function(r){var tr=sumPed(pedidosDe(r)),o=[];PROD.forEach(function(x){if(tr[x[0]])o.push(x[1]+" "+String(tr[x[0]]).replace(".",","))});if(o.length)ln.push("- "+r+": "+o.join(", "))})}
+  l.filter(function(p){return p.detalle}).forEach(function(p){ln.push("• "+p.clienteNombre+": "+p.detalle)});
+  return ln.join("\n")}
+function shareBtn(ruta){return '<a class="btn sec sm" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="'+esc("https://wa.me/?text="+encodeURIComponent(pedTexto(ruta)))+'" target="_blank" rel="noopener">Compartir por WhatsApp</a>'}
+
+/* ---------- encargos del jefe (texto o audio) ---------- */
+var rec=null,recChunks=[],recTimer=null,draftAudio=null,recMsg="",dtT="",dtC="",dtA="Todos",dtTipo="aviso",encOk="";
+function audioTag(t){return t&&t.audio?'<audio controls preload="none" src="'+esc(t.audio)+'" style="width:100%;margin-top:6px"></audio>':''}
+function leerTarea(){var g=function(i){var e=$(i);return e?e.value:null},x;if((x=g("tt"))!==null)dtT=x;if((x=g("tc"))!==null)dtC=x;if((x=g("ta"))!==null)dtA=x}
+function destinos(asig,cli){
+  var nom=data.equipo.map(function(e){return e.nombre});
+  if(asig==="Todos")return nom;
+  if(asig==="__cliente"){var c=data.clientes.filter(function(x){return x.nombre.toLowerCase()===String(cli||"").toLowerCase()})[0];return c?data.equipo.filter(function(e){return (e.rutasCli||[]).indexOf(c.ruta)>=0}).map(function(e){return e.nombre}):[]}
+  if(asig.indexOf("ruta:")===0){var rt=asig.slice(5);return data.equipo.filter(function(e){return (e.rutasCli||[]).indexOf(rt)>=0}).map(function(e){return e.nombre})}
+  return [asig]}
+function asigTxt(asig,cli){if(asig==="Todos")return"Todos";if(asig==="__cliente")return"Responsable de "+(cli||"el cliente");if(asig.indexOf("ruta:")===0)return"Ruta "+asig.slice(5);return asig}
+function clearEnc(){dtT="";draftAudio=null;recMsg="";encOk=""}
+function grabBloque(){return recMsg==="grabando"?'<button class="btn" style="background:var(--bad)" data-act="recstop">⏹ Detener grabación</button><div class="note">Grabando… (máximo 1 minuto)</div>':
+    (draftAudio?'<audio controls src="'+esc(draftAudio)+'" style="width:100%;margin-top:8px"></audio><button class="x" data-act="recdel">Descartar audio</button>':'<button class="btn sec" data-act="recgo">🎤 Grabar un audio</button><label class="btn sec" style="display:block;text-align:center;margin:8px 0 0;color:var(--ink)">📱 Grabar con el celular<input id="audf" type="file" accept="audio/*" capture style="display:none"></label>')+(recMsg&&recMsg!=="grabando"?'<div class="note">'+esc(recMsg)+'</div>':'')}
+function encBloque(k){return '<textarea id="tt" placeholder="Escribí el encargo (o grabá un audio)">'+esc(dtT)+'</textarea>'+grabBloque()+'<button class="btn" data-act="addenc" data-k="'+esc(k)+'">Enviar encargo</button><div id="errenc" class="note">'+(encOk?esc(encOk):'')+'</div>'}
+function recStart(){
+  if(!navigator.mediaDevices||!window.MediaRecorder||!navigator.mediaDevices.getUserMedia){recMsg="Acá no se puede usar el micrófono directo. Probá el botón \"Grabar con el celular\" o el micrófono del teclado.";render();return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    recChunks=[];var mr;try{mr=new MediaRecorder(st,{audioBitsPerSecond:24000})}catch(e){mr=new MediaRecorder(st)}
+    rec=mr;mr.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data)};
+    mr.onstop=function(){st.getTracks().forEach(function(t){t.stop()});clearTimeout(recTimer);
+      var bl=new Blob(recChunks,{type:mr.mimeType||"audio/webm"}),fr=new FileReader();
+      fr.onload=function(){draftAudio=fr.result;rec=null;recMsg="";render()};fr.readAsDataURL(bl)};
+    mr.start();recMsg="grabando";recTimer=setTimeout(function(){if(rec&&rec.state==="recording")rec.stop()},60000);render();
+  }).catch(function(){recMsg="El micrófono está bloqueado en esta pantalla. Probá el botón \"Grabar con el celular\" o el micrófono del teclado.";render()})}
+
+/* ---------- notificaciones y equipo ---------- */
+function vNotif(){
+  var l=notifsMias().slice(0,40);
+  var h=l.length?l.map(function(n){var nuevo=!nlSnap[n.id],c=byId("clientes",n.clienteId),ok=puedeCli(c);
+    if(n.tipo==="tarea"||n.tipo==="aviso")return '<div class="item tap" data-act="tab" data-v="ruta"><div><b>'+esc(n.autor)+(n.tipo==="aviso"?' mandó un aviso':' te encargó algo')+'</b>'+(nuevo?' <span class="badge ok">nueva</span>':'')+'<small>'+esc(n.texto||"🎤 Audio")+(n.audio&&n.texto?" · 🎤":"")+(n.clienteNombre?" · "+esc(n.clienteNombre):"")+' · '+esc(fechaHora(n.ts))+'</small></div></div>';
+    return '<div class="item'+(ok?' tap':'')+'"'+(ok?' data-act="open" data-ft="visita" data-id="'+esc(n.clienteId)+'"':'')+'><div><b>'+esc(n.autor)+(n.tipo==="reclamo"?' cargó un reclamo':n.tipo==="tarea"?' te encargó algo':' escribió en un cliente')+'</b>'+(nuevo?' <span class="badge ok">nueva</span>':'')+'<small>'+(n.tipo==="tarea"?esc(n.texto||"🎤 Audio")+(n.audio&&n.texto?" · 🎤":"")+(n.clienteNombre?" · "+esc(n.clienteNombre):""):esc(n.clienteNombre))+' · '+esc(fechaHora(n.ts))+'</small></div></div>'}).join(""):'<div class="empty">Sin notificaciones</div>';
+  return '<div class="card"><button class="x" data-act="notifx">← Volver</button><h2 style="margin-top:8px">Notificaciones</h2>'+h+'<div class="note">Avisan cuando alguien escribe una nota o carga un reclamo en un cliente, o cuando el jefe te encarga algo o manda un aviso.</div></div>'}
+function vEquipo(){
+  var us=data.equipo.slice().sort(function(a,b){return a.nombre.localeCompare(b.nombre)});
+  var lista=us.map(function(u){
+    var open=eqOpen===u.id,rs=(u.rutasCli||[]);
+    var head='<div class="item tap" data-act="eqopen" data-id="'+esc(u.id)+'"><div><b>'+esc(u.nombre)+'</b><small>'+(u.tipo==="ocasional"?'Ocasional':'Chofer')+' · '+(rs.length?esc(rs.join(", ")):'sin clientes asignados')+'</small></div><span class="k">'+(open?'▲':'▼')+'</span></div>';
+    if(!open)return head;
+    var tg='<div class="tg">'+RUTAS.map(function(r){return '<button data-act="eqruta" data-id="'+esc(u.id)+'" data-v="'+esc(r)+'" class="'+(rs.indexOf(r)>=0?'on':'')+'">'+esc(r)+'</button>'}).join("")+'</div>';
+    return head+'<div style="padding:4px 0 12px"><div class="row"><div><label>Tipo</label><select data-eq="tipo" data-id="'+esc(u.id)+'"><option value="chofer"'+(u.tipo!=="ocasional"?' selected':'')+'>Chofer</option><option value="ocasional"'+(u.tipo==="ocasional"?' selected':'')+'>Ocasional</option></select></div><div><label>Pedidos: ruta por defecto</label><select data-eq="ped" data-id="'+esc(u.id)+'">'+rutaOpts(u.rutaPed||"","Ninguna")+'</select></div></div><label>Clientes que administra (los ve y gestiona)</label>'+tg+
+        '<label style="margin-top:14px">Encargo para '+esc(u.nombre)+'</label>'+encBloque("usr:"+u.id)+(u.cambiada===false?'<div class="note">Todavía no entró con su clave inicial.</div>':'<div class="note">Si olvidó su clave: en Firebase → Authentication → Usuarios, borrá su usuario; después quitalo acá y volvé a agregarlo.</div>')+
+      (confirmId==="eq:"+u.id?'<button class="x" style="color:var(--bad);margin-top:8px" data-act="eqdel" data-id="'+esc(u.id)+'">Confirmar quitar</button>':'<button class="x" style="margin-top:8px" data-act="eqask" data-id="'+esc(u.id)+'">Quitar del equipo</button>')+'</div>'}).join("");
+  var act=data.actividad.slice().sort(function(a,b){return b.ts-a.ts}).slice(0,50).map(function(a){return '<div class="hist"><small>'+esc(fechaHora(a.ts))+' · '+esc(a.usuario)+'</small><div>'+esc(a.tipo)+(a.ref?' · '+esc(a.ref):'')+'</div></div>'}).join("")||'<div class="empty">Todavía no hay actividad</div>';
+  return '<div class="card"><h2>Equipo ('+us.length+')</h2><div class="note">Tocá un nombre para ver y cambiar sus rutas. Cada repartidor ve solo los clientes de sus rutas; los pedidos los ven todos.</div>'+lista+'</div>'+
+  '<div class="card"><h2>Agregar repartidor</h2><label>Nombre</label><input id="eqn" placeholder="Nombre" autocomplete="off"><label>Clave inicial (4 dígitos)</label><input id="eqp" type="text" inputmode="numeric" maxlength="4" placeholder="Ej: 1234" autocomplete="off"><button class="btn" data-act="eqadd">Crear acceso</button>'+(data.equipo.length?'':'<div class="note" style="margin-top:12px">Equipo vacío. Podés crear a los 5 de una vez con una misma clave inicial:</div><input id="eqsp" type="text" inputmode="numeric" maxlength="4" placeholder="Clave inicial de todos" autocomplete="off"><button class="btn sec" data-act="eqseed">Crear equipo inicial (5 personas)</button>')+'<div id="err" class="note">'+esc(seedMsg)+'</div></div>'+
+  '<div class="card"><div class="item tap" data-act="eqhist" style="padding-top:0"><h2 style="margin:0">Historial de actividad</h2><span class="k">'+(eqHist?'▲':'▼')+'</span></div>'+(eqHist?act:'<div class="note">Tocá para ver quién hizo qué.</div>')+'</div>'}
+
+/* ---------- render ---------- */
+function tabsFor(){return ses.rol==="jefe"?[["equipo","Equipo","👷"],["panel","Panel","📊"],["pedidos","Pedidos","📦"],["tareas","Mensajes","📢"],["clientes","Clientes","👥"]]:[["ruta","Ruta","🚚"],["pedidos","Pedidos","📦"],["clientes","Clientes","👥"]]}
+function render(){saveWa();
+  var app=$("app"),nav=$("nav"),out=$("out");
+  if(!ses||ses.cambiar){nav.innerHTML="";out.style.display=ses?"":"none";$("bell").style.display="none";$("ttl").textContent="🥩 Reparto";app.innerHTML=vLogin();return}
+  out.style.display="";$("ttl").textContent=ses.rol==="jefe"?"👔 Jefe":"🚚 "+ses.nombre;
+  var ts=tabsFor();if(!tab||!ts.some(function(t){return t[0]===tab}))tab=ts[0][0];
+  nav.innerHTML=ts.map(function(t){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'"><span class="ico">'+(t[2]||"")+'</span>'+t[1]+'</button>'}).join("");
+  var v;
+  if(verNotif)v=vNotif();else if(sel)v=vDetalle();else if(nuevo)v=vNuevo();else if(masivo&&tab==="clientes")v=vMasivo();
+  else if(tab==="pedidos")v=vPedidos();else if(tab==="ruta")v=vRuta();else if(tab==="saldos")v=vSaldos();else if(tab==="panel")v=vPanel();else if(tab==="tareas")v=vTareas();else if(tab==="equipo"&&isJefe())v=vEquipo();else v=vClientes();
+  var oc=app.querySelector(".chips"),sl=oc?oc.scrollLeft:null;
+  var bl=$("bell"),nn=notifsMias().filter(function(n){return !nLeidas()[n.id]}).length;bl.style.display="";bl.textContent="🔔"+(nn?" "+nn:"");
+  app.dataset.v=sel?"clientes":nuevo||masivo?"clientes":tab;
+  app.innerHTML=v;
+  var nc=app.querySelector(".chips");
+  if(nc){if(sl!==null&&oc)nc.scrollLeft=sl;var on=nc.querySelector(".on");if(on){var l=on.offsetLeft,r=l+on.offsetWidth;if(l<nc.scrollLeft||r>nc.scrollLeft+nc.clientWidth)nc.scrollLeft=Math.max(0,l-12)}}
+}
+
+/* ---------- acciones ---------- */
+function saveDrafts(){var g=function(i){var e=$(i);return e?e.value:null},x;
+  if((x=g("nota"))!==null)draftNota=x;if((x=g("mnt"))!==null)draftMNota=x;if((x=g("msal"))!==null)draftTotal=x;if((x=g("ment"))!==null)draftEnt=x;if((x=g("mcomp"))!==null)draftCompra=x;if((x=g("ment2"))!==null)draftEnt2=x;if((x=g("mefe"))!==null)draftEfe=x;if((x=g("mtra"))!==null)draftTra=x;if((x=g("wamsg"))!==null)draftWa=x;if((x=g("mmsg"))!==null)masMsg=x;if((x=g("plnom"))!==null)draftPlNom=x}
+document.addEventListener("click",function(ev){
+  var el=ev.target.closest("[data-act]");if(!el)return;
+  var a=el.dataset.act,id=el.dataset.id,v=el.dataset.v;
+  if(a==="tab"){clearEnc();verNotif=false;masivo=false;pedSel=null;editId=null;tab=v;sel=null;nuevo=false;confirmId=null;render()}
+  else if(a==="modoRep"){loginMode="rep";render()}
+  else if(a==="modoJefe"){loginMode="jefe";render()}
+  else if(a==="volver"){if(ses&&ses.cambiar){doSignOut();return}editId=null;if(!ses)loginMode=null;sel=null;nuevo=false;draftEstado=null;draftNota="";render()}
+  else if(a==="entrarRep"){
+    var n=$("nom")?$("nom").value:"";if(!n){$("err").textContent="Elegí tu nombre.";return}
+    var pv=$("pin").value.trim();if(!/^\d{4}$/.test(pv)){$("err").textContent="Poné tu clave de 4 números.";return}
+    var dd=dirList.filter(function(e){return e.nombre===n})[0];if(!dd||!FB)return;
+    $("err").textContent="Entrando…";
+    FB.Au.signInWithEmailAndPassword(FB.auth,dd.email,padPin(pv)).catch(function(){var e1=$("err");if(e1)e1.textContent="Clave incorrecta."})}
+  else if(a==="jefecrear"){loginMode="crearJefe";render()}
+  else if(a==="entrarJefe"){
+    var pj=$("pin").value.trim();if(!/^\d{4}$/.test(pj)){$("err").textContent="Poné tu clave de 4 números.";return}
+    if(!FB)return;$("err").textContent="Entrando…";
+    FB.Au.signInWithEmailAndPassword(FB.auth,JEFE_EMAIL,padPin(pj)).catch(function(){var e1=$("err");if(e1)e1.textContent="Clave incorrecta. Si es la primera vez, tocá «crear cuenta de jefe»."})}
+  else if(a==="crearpin"){
+    var p1=$("pin1").value.trim(),p2=$("pin2").value.trim();
+    if(!/^\d{4}$/.test(p1)){$("err").textContent="Tienen que ser 4 números.";return}
+    if(p1!==p2){$("err").textContent="Las dos claves no coinciden.";return}
+    if(!FB)return;$("err").textContent="Guardando…";
+    if(loginMode==="crearJefe"){FB.Au.createUserWithEmailAndPassword(FB.auth,JEFE_EMAIL,padPin(p1)).catch(function(e){var e1=$("err");if(e1)e1.textContent=e&&e.code==="auth/email-already-in-use"?"La cuenta del jefe ya existe. Volvé y entrá con tu clave.":"No se pudo crear la cuenta."});return}
+    FB.Au.updatePassword(FB.auth.currentUser,padPin(p1)).then(function(){return FB.F.updateDoc(FB.F.doc(FB.db,"equipo",ses.uid),{cambiada:true})}).catch(function(){var e1=$("err");if(e1)e1.textContent="No se pudo guardar la clave. Probá de nuevo."})}
+  else if(a==="eqpin"&&isJefe()){var u4=byId("equipo",id);if(u4){delete u4.pinHash;put("equipo",u4);logAct("Restableció la clave de",u4.nombre);render()}}
+  else if(a==="askcli"){confirmId="cli:"+id;render()}
+  else if(a==="delcli"){
+    if(!isJefe())return;var dn=(byId("clientes",id)||{}).nombre;logAct("Eliminó cliente",dn);
+    data.movs.filter(function(x){return x.clienteId===id}).forEach(function(x){rem("movs",x.id)});
+    data.notas.filter(function(x){return x.clienteId===id}).forEach(function(x){rem("notas",x.id)});
+    rem("clientes",id);sel=null;editId=null;confirmId=null;render()}
+  else if(a==="importar"){if(!isJefe())return;var n=0,sk=0,base=Date.now();
+    IMPORT.forEach(function(g){g[1].forEach(function(nm){
+      var ex=data.cmin.some(function(c){return c.nombre.toLowerCase()===nm.toLowerCase()});
+      if(ex){sk++;return}
+      put("clientes",{id:uid(),nombre:nm,ruta:g[0],estado:"ok",ultima:0,creado:base+n});n++})});
+    impMsg="Se agregaron "+n+" clientes"+(sk?" ("+sk+" ya estaban)":"")+".";logAct("Importó clientes",n+" nuevos");render()}
+  else if(a==="plsave"){var tt=el.dataset.t,te=$(tt==="wa"?"wamsg":"mmsg"),nm=$("plnom").value.trim(),tx=te?te.value.trim():"";
+    if(!tx){$("errpl").textContent="Escribí primero el mensaje.";return}
+    if(!nm){$("errpl").textContent="Poné un nombre para la plantilla.";return}
+    var exp=misPl().filter(function(p){return p.nombre.toLowerCase()===nm.toLowerCase()})[0];
+    put("plantillas",{id:exp?exp.id:uid(),nombre:nm,texto:tx,autor:ses.nombre,ts:Date.now()});
+    saveDrafts();if(tt==="wa")draftWa=tx;else masMsg=tx;draftPlNom="";render()}
+  else if(a==="plcarga"){var pl=byId("plantillas",id);if(pl){if(el.dataset.t==="wa")draftWa=pl.texto;else masMsg=pl.texto;render()}}
+  else if(a==="plask"){saveDrafts();confirmId="pl:"+id;render()}
+  else if(a==="pldel"){saveDrafts();rem("plantillas",id);confirmId=null;render()}
+  else if(a==="masivo"){masivo=true;waSent={};render()}
+  else if(a==="masvolver"){masivo=false;render()}
+  else if(a==="mreset"){waSent={};render()}
+  else if(a==="msent"){waSent[id]=true;setTimeout(render,400)}
+  else if(a==="waplt"){var cw=byId("clientes",sel);if(cw){saveDrafts();if(v==="limpiar")draftWa="";else draftWa=(draftWa?draftWa+"\n":"")+waPlantilla(cw,v);render()}}
+  else if(a==="cmenu"){cliMenu=!cliMenu;render()}
+  else if(a==="ftab"){saveDrafts();clearEnc();fTab=v;confirmId=null;render()}
+  else if(a==="pdia"){var dd=new Date(pedFecha+"T12:00:00");dd.setDate(dd.getDate()+Number(v));pedFecha=dd.toLocaleDateString("sv-SE");pedManual=true;pedSel=null;render()}
+  else if(a==="pauto"){pedManual=false;pedFecha=defaultPedFecha();pedSel=null;render()}
+  else if(a==="pruta"){pedRuta=v;pedSel=null;render()}
+  else if(a==="psel"){pedSel=id;render()}
+  else if(a==="pcancel"){pedSel=null;render()}
+  else if(a==="pdel"){var c5=byId("cmin",pedSel);if(c5&&pedEditable(pedOf(c5.id))){rem("pedidos",pedFecha+"_"+c5.id);logAct("Borró pedido",c5.nombre+" · "+pedFecha)}pedSel=null;render()}
+  else if(a==="pguardar"){
+    var c4=byId("cmin",pedSel);if(!c4)return;
+    var q={},any=false;PROD.forEach(function(x){var v=r2(num0($("pq_"+x[0]).value));if(v>0){q[x[0]]=v;any=true}});
+    var det=$("pdet").value.trim(),pid=pedFecha+"_"+c4.id,ex0=byId("pedidos",pid);
+    if(!pedEditable(ex0)){pedSel=null;render();return}
+    if(!any&&!det){if(ex0){rem("pedidos",pid);logAct("Borró pedido",c4.nombre+" · "+pedFecha)}}
+    else{var np={id:pid,fecha:pedFecha,clienteId:c4.id,clienteNombre:c4.nombre,ruta:c4.ruta||"",q:q,detalle:det,autor:ex0&&ex0.autor?ex0.autor:ses.nombre,creado:ex0&&ex0.creado?ex0.creado:(ex0?ex0.ts:Date.now()),ts:Date.now()};
+      if(ex0&&ex0.autor&&ex0.autor!==ses.nombre){np.modPor=ses.nombre}
+      put("pedidos",np);logAct(ex0?"Editó pedido":"Cargó pedido",c4.nombre+" · "+pedFecha)}
+    pedSel=null;render()}
+  else if(a==="rsel"){rutaSel=v;render()}
+  else if(a==="open"){if(!puedeCli(byId("clientes",id)))return;clearEnc();verNotif=false;masivo=false;nuevo=false;fTab=el.dataset.ft||"cuenta";editId=null;sel=id;draftEstado=null;draftNota="";render()}
+  else if(a==="nuevo"){nuevo=true;nuevaRuta=null;nuevoLista=[];render();var f0=$("ncn");if(f0)f0.focus()}
+  else if(a==="guardarCli"){
+    var nm=$("ncn").value.trim();if(!nm){$("err").textContent="Falta el nombre.";return}
+    if(!isJefe()&&misRutas().indexOf($("ncr").value)<0){$("err").textContent="Elegí una de tus rutas.";return}
+    if(data.cmin.some(function(c){return c.nombre.toLowerCase()===nm.toLowerCase()})){$("err").textContent="Ya existe ese cliente.";return}
+    var c={id:uid(),nombre:nm,ruta:$("ncr").value,estado:"ok",ultima:0,creado:Date.now()};put("clientes",c);logAct("Cargó cliente",nm+(c.ruta?" · "+c.ruta:""));nuevaRuta=c.ruta;nuevoLista.push(nm);render();var f1=$("ncn");if(f1)f1.focus()}
+  else if(a==="est"){saveDrafts();draftEstado=v;render()}
+  else if(a==="guardarVisita"){
+    var c2=byId("clientes",sel);if(!c2)return;
+    var tx=$("nota").value.trim();
+    put("notas",{id:uid(),ruta:c2.ruta||"",clienteId:c2.id,clienteNombre:c2.nombre,texto:tx,estado:draftEstado||"ok",autor:ses.nombre,ts:Date.now()});
+    c2.estado=draftEstado||"ok";c2.ultima=Date.now();put("clientes",c2);
+    if(c2.estado==="reclamo"){notificar("reclamo",c2);logAct("Cargó reclamo",c2.nombre)}else if(tx){notificar("nota",c2);logAct("Escribió nota",c2.nombre)}else logAct("Visita",c2.nombre);
+    sel=null;draftEstado=null;draftNota="";render()}
+  else if(a==="mmet"){saveDrafts();movMet=v;render()}
+  else if(a==="medit"){
+    var mo=byId("movs",id);if(!mo)return;
+    fTab="cuenta";editId=id;draftTotal=fmt(mo.anterior);draftCompra=fmt(mo.compra);movMet=mo.metodo||"efectivo";
+    draftEfe="";draftTra="";draftEnt="";
+    if(mo.metodo==="ambos"){draftEfe=fmt(mo.efectivo);draftTra=fmt(mo.transferencia)}else draftEnt=fmt(mo.entrega);
+    draftMNota=mo.nota||"";confirmId=null;render();window.scrollTo(0,0)}
+  else if(a==="mcancel"){editId=null;draftTotal="";draftCompra="";draftEnt="";draftEfe="";draftTra="";draftMNota="";render()}
+  else if(a==="mask"){confirmId=id;render()}
+  else if(a==="mdel"){var mm0=byId("movs",id);logAct("Borró movimiento",mm0?mm0.clienteNombre:"");rem("movs",id);confirmId=null;if(editId===id)editId=null;render()}
+  else if(a==="guardarMov"){
+    var c3=byId("clientes",sel);if(!c3)return;
+    var nt=$("mnt").value.trim(),sNow=saldoDe(c3.id);
+    var ant=num0($("msal").value),cp=num0($("mcomp").value),ef=0,tr=0,en;
+    if(movMet==="ambos"){ef=num0($("mefe").value);tr=num0($("mtra").value);en=ef+tr}else{en=num0($("ment").value);if(movMet==="efectivo")ef=en;else if(movMet==="transferencia")tr=en}
+    if(ant<0||cp<0||en<0||ef<0||tr<0){$("errm").textContent="No puede haber montos negativos.";return}
+    if(ant===0&&cp===0&&en===0){$("errm").textContent="Cargá al menos un monto.";return}
+    if(r2(en)>r2(ant+cp)){$("errm").textContent="La entrega no puede ser mayor que saldo anterior + compra.";return}
+    var total=r2(ant+cp-en);
+    if(editId){
+      var old=byId("movs",editId);
+      if(old){var nm={};for(var k in old)nm[k]=old[k];
+        nm.anterior=ant;nm.compra=cp;nm.entrega=en;nm.efectivo=ef;nm.transferencia=tr;nm.total=total;nm.acancelar=r2(Math.max(0,ant-en));
+        nm.delta=r2((old.delta||0)+total-(old.total||0));nm.metodo=en>0?movMet:"";nm.nota=nt;nm.editado=true;nm.editor=ses.nombre;put("movs",nm);logAct("Editó movimiento",nm.clienteNombre)}
+      editId=null;draftTotal="";draftCompra="";draftEnt="";draftEfe="";draftTra="";draftMNota="";render();return}
+    if(r2(total-sNow)===0&&cp===0&&en===0){$("errm").textContent="No hay cambios para guardar (ya está cargado).";return}
+    put("movs",{id:uid(),ruta:c3.ruta||"",clienteId:c3.id,clienteNombre:c3.nombre,tipo:"compra",anterior:ant,compra:cp,entrega:en,efectivo:ef,transferencia:tr,total:total,acancelar:r2(Math.max(0,ant-en)),delta:total-sNow,metodo:en>0?movMet:"",nota:nt,autor:ses.nombre,ts:Date.now()});logAct("Cargó compra/entrega",c3.nombre);
+    draftTotal="";draftCompra="";draftEnt="";draftEfe="";draftTra="";draftMNota="";render()}
+  else if(a==="done"){var t2=byId("tareas",id);if(t2){t2.hecha=true;t2.hechaPor=ses.nombre;t2.hechaTs=Date.now();put("tareas",t2);logAct("Tarea hecha",t2.texto);render()}}
+  else if(a==="addtask"){
+    if(!isJefe())return;leerTarea();
+    var tx2=dtT.trim();if(!tx2&&!draftAudio){$("err").textContent="Escribí el mensaje o grabá un audio.";return}
+    var para=destinos("Todos","");if(!para.length){$("err").textContent="No hay nadie en el equipo.";return}
+    put("tareas",{id:uid(),texto:tx2,audio:draftAudio||"",cliente:"",asignado:"Todos",para:para,hecha:false,tipo:"aviso",ts:Date.now()});
+    put("notifs",{id:uid(),tipo:"aviso",autor:ses.nombre,clienteNombre:"",texto:tx2.slice(0,80),audio:!!draftAudio,ruta:"",ts:Date.now(),para:para});
+    logAct("Envió mensaje a todos",tx2.slice(0,40)||"🎤 audio");
+    clearEnc();encOk="✓ Enviado a "+para.length+" personas.";render()}
+  else if(a==="addenc"){
+    if(!isJefe())return;leerTarea();var k=el.dataset.k,tx3=dtT.trim(),eo=$("errenc");
+    if(!tx3&&!draftAudio){eo.textContent="Escribí el encargo o grabá un audio.";return}
+    var cli3="",para3=[],asig3="";
+    if(k.indexOf("cli:")===0){var cc=byId("clientes",k.slice(4));if(!cc)return;cli3=cc.nombre;para3=destinos("__cliente",cli3);asig3="__cliente"}
+    else{var uu=byId("equipo",k.slice(4));if(!uu)return;para3=[uu.nombre];asig3=uu.nombre}
+    if(!para3.length){eo.textContent="Nadie lleva la ruta de este cliente. Asignala desde Equipo.";return}
+    put("tareas",{id:uid(),texto:tx3,audio:draftAudio||"",cliente:cli3,asignado:asig3,para:para3,hecha:false,tipo:"tarea",ts:Date.now()});
+    put("notifs",{id:uid(),tipo:"tarea",autor:ses.nombre,clienteNombre:cli3,texto:tx3.slice(0,80),audio:!!draftAudio,ruta:"",ts:Date.now(),para:para3});
+    logAct("Envió encargo",(tx3.slice(0,40)||"🎤 audio")+" → "+para3.join(", "));
+    clearEnc();encOk="✓ Encargo enviado a "+para3.join(", ")+".";render()}
+  else if(a==="recgo"){leerTarea();recStart()}
+  else if(a==="recstop"){if(rec&&rec.state==="recording")rec.stop()}
+  else if(a==="recdel"){leerTarea();draftAudio=null;recMsg="";render()}
+  else if(a==="bell"){nlSnap=nLeidas();var lh=nLeidas();notifsMias().forEach(function(n){lh[n.id]=1});try{localStorage.setItem(NLK,JSON.stringify(lh))}catch(e){}verNotif=true;render()}
+  else if(a==="notifx"){verNotif=false;render()}
+  else if(a==="eqopen"&&isJefe()){clearEnc();eqOpen=eqOpen===id?"":id;confirmId=null;render()}
+  else if(a==="eqhist"&&isJefe()){eqHist=!eqHist;render()}
+  else if(a==="eqruta"&&isJefe()){var u1=byId("equipo",id);if(u1){var l1=(u1.rutasCli||[]).slice(),k1=l1.indexOf(v);if(k1>=0)l1.splice(k1,1);else l1.push(v);u1.rutasCli=l1;u1.rutasKey=l1.map(rk);put("equipo",u1);logAct("Cambió rutas de "+u1.nombre,l1.join(", ")||"ninguna");render()}}
+  else if(a==="eqadd"&&isJefe()){var en=$("eqn").value.trim(),ep=$("eqp").value.trim();if(!en){$("err").textContent="Escribí el nombre.";return}
+    if(!/^\d{4}$/.test(ep)){$("err").textContent="La clave inicial son 4 números.";return}
+    if(data.equipo.some(function(e){return e.nombre.toLowerCase()===en.toLowerCase()})){$("err").textContent="Ya existe.";return}
+    $("err").textContent="Creando acceso…";
+    altaUsuario(en,"chofer",[],"",ep).then(function(){seedMsg="✓ "+en+" creado. Su clave inicial es "+ep+" (la cambia al primer ingreso).";render()},function(e){var e1=$("err");if(e1)e1.textContent=e&&e.code==="auth/email-already-in-use"?"Ya existe ese usuario en Firebase. Borralo en Authentication → Usuarios y probá de nuevo.":"No se pudo crear ("+((e&&e.code)||"error")+")."})}
+  else if(a==="eqseed"&&isJefe()){var sp=$("eqsp").value.trim();if(!/^\d{4}$/.test(sp)){$("err").textContent="La clave inicial son 4 números.";return}
+    var ok=[],bad=[];$("err").textContent="Creando accesos…";
+    SEED.reduce(function(pr,x){return pr.then(function(){return altaUsuario(x[0],x[1],x[2],x[3],sp).then(function(){ok.push(x[0])},function(){bad.push(x[0])})})},Promise.resolve()).then(function(){seedMsg="✓ Creados: "+ok.join(", ")+"."+(bad.length?" No se pudieron crear (¿ya existen?): "+bad.join(", ")+".":"")+" Clave inicial de todos: "+sp+" (cada uno la cambia al primer ingreso).";render()})}
+  else if(a==="eqask"&&isJefe()){confirmId="eq:"+id;render()}
+  else if(a==="eqdel"&&isJefe()){var u2=byId("equipo",id);if(u2){logAct("Quitó repartidor",u2.nombre);rem("equipo",id);if(FB)FB.F.deleteDoc(FB.F.doc(FB.db,"directorio",slug(u2.nombre))).catch(function(){})}confirmId=null;render()}
+  else if(a==="askdel"){confirmId=id;render()}
+  else if(a==="deltask"){rem("tareas",id);confirmId=null;render()}
+});
+document.addEventListener("input",function(ev){
+  if(ev.target.id==="q"){q=ev.target.value;var l=$("lista");if(l)l.innerHTML=listaHTML(rutaF)}
+  if(ev.target.id==="nota")draftNota=ev.target.value;
+  if(ev.target.id==="tt")dtT=ev.target.value;if(ev.target.id==="tc")dtC=ev.target.value;
+  if(ev.target.id==="mm")draftMonto=ev.target.value;
+  if(ev.target.id==="plnom")draftPlNom=ev.target.value;
+  if(ev.target.id==="wamsg"){saveWa();draftWa=ev.target.value;saveWa();var cl0=byId("clientes",sel),al=$("walink");if(cl0&&al)al.href=waHref(cl0.tel,draftWa,cl0.nombre)}
+  if(ev.target.id==="mmsg"){masMsg=ev.target.value;saveWa();document.querySelectorAll("[data-wa]").forEach(function(a){a.href=waHref(a.dataset.tel,masMsg,a.dataset.n)})}
+  if(ev.target.id==="mnt")draftMNota=ev.target.value;
+  var id0=ev.target.id;
+  if(id0==="msal"||id0==="mcomp"||id0==="ment"||id0==="mefe"||id0==="mtra"){
+    ev.target.value=fmtStr(ev.target.value);
+    if(id0==="msal")draftTotal=ev.target.value;else if(id0==="mcomp")draftCompra=ev.target.value;else if(id0==="ment")draftEnt=ev.target.value;else if(id0==="mefe")draftEfe=ev.target.value;else draftEfe=draftEfe,draftTra=ev.target.value;
+    var an=num0($("msal").value),cm=num0($("mcomp").value),eg;
+    if(movMet==="ambos"){eg=num0($("mefe").value)+num0($("mtra").value);$("ment").value=fmt(eg)}else eg=num0($("ment").value);
+    $("mtot").textContent=money.format(an+cm-eg);$("mres").textContent=money.format(Math.max(0,an-eg))}
+});
+document.addEventListener("keydown",function(ev){if(ev.key==="Enter"&&ev.target.id==="ncn"){ev.preventDefault();var b=document.querySelector("[data-act=guardarCli]");if(b)b.click()}});
+document.addEventListener("change",function(ev){var i=ev.target.id;
+  if(i==="pfecha"){if(ev.target.value){pedManual=true;pedFecha=ev.target.value;pedSel=null;render()}}
+  if(i==="ctel"){var cc=byId("clientes",sel);if(cc&&puedeCli(cc)){saveDrafts();cc.tel=ev.target.value.trim();put("clientes",cc);render()}}
+  if(i==="mrut"){masRuta=ev.target.value;render()}
+  if(i==="ta")dtA=ev.target.value;
+  if(i==="audf"){var f=ev.target.files&&ev.target.files[0];if(!f)return;leerTarea();
+    if(f.size>650000){recMsg="Ese audio pesa demasiado (máximo unos 40 segundos). Grabá uno más corto.";render();return}
+    var fr=new FileReader();fr.onload=function(){draftAudio=fr.result;recMsg="";render()};fr.onerror=function(){recMsg="No se pudo leer el audio.";render()};fr.readAsDataURL(f)}
+  if(i==="rfil"){rutaF=ev.target.value;var l=$("lista");if(l)l.innerHTML=listaHTML(rutaF)}
+  if(i==="cruta"){var c=byId("clientes",sel);if(c&&isJefe()){saveDrafts();moverCliente(c,ev.target.value);logAct("Cambió de ruta",c.nombre+" → "+(c.ruta||"sin ruta"));render()}}
+  if(ev.target.dataset&&ev.target.dataset.eq&&isJefe()){var u=byId("equipo",ev.target.dataset.id);if(u){u[ev.target.dataset.eq==="tipo"?"tipo":"rutaPed"]=ev.target.value;put("equipo",u);logAct("Cambió datos de usuario",u.nombre);render()}}
+});
+$("out").onclick=function(){doSignOut()};
+
+loadWa();render();fbStart();
+
+setInterval(function(){if(pedManual||pedSel)return;var d=defaultPedFecha();if(d!==pedFecha){pedFecha=d;render()}},30000);
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!pedManual&&!pedSel){var d=defaultPedFecha();if(d!==pedFecha){pedFecha=d;render()}}});
+})();
+</script>
+</body>
+</html>
