@@ -74,7 +74,7 @@ nav button .ico{display:block;font-size:20px;line-height:1.15}
 </head>
 <body>
 <div id="splash" role="img" aria-label="Carnes Cabalin"><div class="logo-s"></div></div>
-<header><div class="brand"><div class="logo-h"></div><h1 id="ttl">🥩 Reparto</h1></div><span><button class="chip" id="bell" data-act="bell" style="display:none;background:none;font-family:inherit"></button> <span id="chip" class="chip">Sin conectar</span> <button class="x" id="out" style="display:none">Salir</button></span></header>
+<header><div class="brand"><div class="logo-h"></div><h1 id="ttl">🥩 Reparto</h1></div><span><button class="chip" id="bell" data-act="bell" style="display:none;background:none;font-family:inherit"></button> <span id="chip" class="chip" title="Sin conexión: lo que cargues se guarda y sube solo cuando vuelva la señal">Sin conectar</span> <button class="x" id="out" style="display:none">Salir</button></span></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <script>
@@ -214,7 +214,7 @@ function stopSync(){unsubs.forEach(function(f){try{f()}catch(e){}});unsubs=[];bu
 function rebuild(c){var o=[],seen={};Object.keys(buckets[c]||{}).forEach(function(k){buckets[c][k].forEach(function(x){if(!seen[x.id]){seen[x.id]=1;o.push(x)}})});data[c]=o}
 function listen(c,key,q){unsubs.push(FB.F.onSnapshot(q,function(sn){
   buckets[c]=buckets[c]||{};buckets[c][key]=sn.docs.map(function(d){var o=d.data();o.id=d.id;return o});rebuild(c);
-  var ch=$("chip");if(ch){ch.textContent=sn.metadata&&sn.metadata.fromCache?"Sin conexión (se guarda y sube solo)":"En vivo";ch.classList.toggle("live",!(sn.metadata&&sn.metadata.fromCache))}
+  var ch=$("chip");if(ch){ch.textContent=sn.metadata&&sn.metadata.fromCache?"Sin conexión":"En vivo";ch.classList.toggle("live",!(sn.metadata&&sn.metadata.fromCache))}
   softRender()},function(e){try{console.warn("lectura bloqueada",c,e&&e.code)}catch(x){}}))}
 function startSync(){stopSync();var F=FB.F,db=FB.db,jefe=isJefe(),me=jefe?"Jefe":ses.nombre;
   var adm=isAdm(),keys=(jefe||adm)?Object.keys(RK).map(function(k){return RK[k]}).concat(["_sin"]):(ses.k||"").split(",").filter(Boolean);
@@ -369,21 +369,13 @@ function vDetalle(){
 /* ---------- repartidor ---------- */
 function avisosMios(){return data.tareas.filter(function(t){return t.tipo==="aviso"&&(t.para||[]).indexOf(ses.nombre)>=0&&Date.now()-t.ts<7*86400000}).sort(function(a,b){return b.ts-a.ts})}
 function misTareas(){return data.tareas.filter(function(t){return t.tipo!=="aviso"&&!t.hecha&&(t.para?t.para.indexOf(ses.nombre)>=0:(t.asignado==="Todos"||t.asignado===ses.nombre))}).sort(function(a,b){return a.ts-b.ts})}
-function vRuta(){
-  var mr=misRutas();
-  var sinRuta=isJefe()&&data.clientes.some(function(c){return !c.ruta});
-  if(!rutaSel||mr.indexOf(rutaSel)<0&&rutaSel!=="__none"){var first=mr.filter(function(r){return cliVis().some(function(c){return c.ruta===r})})[0];rutaSel=first||mr[0]||""}
-  var cnt=function(r){return cliVis().filter(function(c){return r==="__none"?!c.ruta:c.ruta===r}).length};
-  var chips=mr.length?'<div class="chips">'+mr.concat(sinRuta?["__none"]:[]).map(function(r){return '<button data-act="rsel" data-v="'+esc(r)+'" class="'+(rutaSel===r?'on':'')+'">'+esc(r==="__none"?"Sin ruta":r)+' ('+cnt(r)+')</button>'}).join("")+'</div>':'<div class="note">Todavía no tenés rutas de clientes asignadas. Podés cargar y consultar pedidos, y el jefe te puede asignar una ruta.</div>';
-  var av=avisosMios();
-  var avisos=av.length?'<div class="card"><h2>📢 Avisos del jefe</h2>'+av.map(function(t){return '<div class="item"><div style="flex:1;min-width:0"><b>'+esc(t.texto||"🎤 Mensaje de audio")+'</b><small>'+esc(hace(t.ts))+'</small>'+audioTag(t)+'</div></div>'}).join("")+'</div>':'';
-  var l=misTareas();
+function vAvisosRep(){
+  var av=avisosMios(),l=misTareas();
   var hechas=data.tareas.filter(function(t){return t.hecha&&t.hechaPor===ses.nombre&&Date.now()-t.hechaTs<86400000}).sort(function(a,b){return b.hechaTs-a.hechaTs});
-  var tareas='<div class="card"><h2>Tareas del jefe</h2>'+(l.length?l.map(function(t){return '<div class="item"><div style="flex:1;min-width:0"><b>'+esc(t.texto||"🎤 Mensaje de audio")+'</b><small>'+(t.cliente?esc(t.cliente)+' · ':'')+'del jefe · '+esc(hace(t.ts))+'</small>'+audioTag(t)+'</div><button class="btn sm" data-act="done" data-id="'+esc(t.id)+'">Hecho</button></div>'}).join(""):'<div class="empty">Sin tareas pendientes ✅</div>')+'</div>';
+  var avisos=av.length?'<div class="card"><h2>📢 Avisos del jefe</h2>'+av.map(function(t){return '<div class="item"><div style="flex:1;min-width:0"><b>'+esc(t.texto||"🎤 Mensaje de audio")+'</b><small>'+esc(hace(t.ts))+'</small>'+audioTag(t)+'</div></div>'}).join("")+'</div>':'';
+  var tareas=l.length?'<div class="card"><h2>Tareas del jefe</h2>'+l.map(function(t){return '<div class="item"><div style="flex:1;min-width:0"><b>'+esc(t.texto||"🎤 Mensaje de audio")+'</b><small>'+(t.cliente?esc(t.cliente)+' · ':'')+'del jefe · '+esc(hace(t.ts))+'</small>'+audioTag(t)+'</div><button class="btn sm" data-act="done" data-id="'+esc(t.id)+'">Hecho</button></div>'}).join("")+'</div>':'';
   var hh=hechas.length?'<div class="card"><h2>Hechas hoy</h2>'+hechas.map(function(t){return '<div class="item done">'+esc(t.texto)+'</div>'}).join("")+'</div>':'';
-  var cli=mr.length?'<div class="card"><h2>Clientes · '+esc(rutaSel==="__none"?"Sin ruta":rutaSel)+'</h2>'+listaHTML(rutaSel,true)+'<button class="btn sec sm" style="margin-top:10px;width:100%" data-act="nuevo">+ Nuevo cliente en esta ruta</button></div>':'';
-  return avisos+'<div class="card"><h2>Mi ruta</h2>'+chips+'</div>'+(l.length?tareas+cli:cli+tareas)+hh;
-}
+  return avisos+tareas+hh}
 /* ---------- jefe ---------- */
 function atencion(){
   return data.clientes.filter(function(c){var d=dias(c.ultima);return atrasoDe(c.id)||c.estado==="riesgo"||c.estado==="reclamo"||(d!==null&&d>=14)}).sort(function(a,b){var p={riesgo:0,reclamo:1,ok:2};return (p[a.estado||"ok"]-p[b.estado||"ok"])||((a.ultima||0)-(b.ultima||0))});
@@ -520,7 +512,7 @@ function recStart(){
 function vNotif(){
   var l=notifsMias().slice(0,40);
   var h=l.length?l.map(function(n){var nuevo=!nlSnap[n.id],c=byId("clientes",n.clienteId),ok=puedeCli(c);
-    if(n.tipo==="tarea"||n.tipo==="aviso")return '<div class="item tap" data-act="tab" data-v="ruta"><div><b>'+esc(n.autor)+(n.tipo==="aviso"?' mandó un aviso':' te encargó algo')+'</b>'+(nuevo?' <span class="badge ok">nueva</span>':'')+'<small>'+esc(n.texto||"🎤 Audio")+(n.audio&&n.texto?" · 🎤":"")+(n.clienteNombre?" · "+esc(n.clienteNombre):"")+' · '+esc(fechaHora(n.ts))+'</small></div></div>';
+    if(n.tipo==="tarea"||n.tipo==="aviso")return '<div class="item tap" data-act="tab" data-v="pedidos"><div><b>'+esc(n.autor)+(n.tipo==="aviso"?' mandó un aviso':' te encargó algo')+'</b>'+(nuevo?' <span class="badge ok">nueva</span>':'')+'<small>'+esc(n.texto||"🎤 Audio")+(n.audio&&n.texto?" · 🎤":"")+(n.clienteNombre?" · "+esc(n.clienteNombre):"")+' · '+esc(fechaHora(n.ts))+'</small></div></div>';
     return '<div class="item'+(ok?' tap':'')+'"'+(ok?' data-act="open" data-ft="visita" data-id="'+esc(n.clienteId)+'"':'')+'><div><b>'+esc(n.autor)+(n.tipo==="reclamo"?' cargó un reclamo':n.tipo==="tarea"?' te encargó algo':' escribió en un cliente')+'</b>'+(nuevo?' <span class="badge ok">nueva</span>':'')+'<small>'+(n.tipo==="tarea"?esc(n.texto||"🎤 Audio")+(n.audio&&n.texto?" · 🎤":"")+(n.clienteNombre?" · "+esc(n.clienteNombre):""):esc(n.clienteNombre))+' · '+esc(fechaHora(n.ts))+'</small></div></div>'}).join(""):'<div class="empty">Sin notificaciones</div>';
   return '<div class="card"><button class="x" data-act="notifx">← Volver</button><h2 style="margin-top:8px">Notificaciones</h2>'+h+'<div class="note">Avisan cuando alguien escribe una nota o carga un reclamo en un cliente, o cuando el jefe te encarga algo o manda un aviso.</div></div>'}
 function vEquipo(){
@@ -638,7 +630,7 @@ function vAdmSaldos(){
       '<div class="row" style="margin-top:12px">'+(P.ok.length?'<button class="btn" data-act="admapply">Aplicar '+P.ok.length+' cambios</button>':'')+'<button class="btn sec" data-act="admcancel">Cancelar</button></div></div>'}
   var und=ul?'<div class="card"><div class="note" style="margin:0 0 8px">Última importación: '+esc(fechaHora(ul))+' · '+cuantos+' saldos.</div>'+(confirmId==="admundo"?'<button class="btn" data-act="admundo">Confirmar: deshacer</button>':'<button class="btn sec" data-act="admundoask">Deshacer última importación</button>')+'</div>':'';
   return res+edit+imp+pv+und+det}
-function tabsFor(){if(isAdm())return [["pedidos","Pedidos","📦"],["admsaldos","Saldos","💰"]];return ses.rol==="jefe"?[["equipo","Equipo","👷"],["panel","Panel","📊"],["pedidos","Pedidos","📦"],["tareas","Mensajes","📢"],["clientes","Clientes","👥"]]:[["ruta","Ruta","🚚"],["pedidos","Pedidos","📦"],["clientes","Clientes","👥"]]}
+function tabsFor(){if(isAdm())return [["pedidos","Pedidos","📦"],["admsaldos","Saldos","💰"]];return ses.rol==="jefe"?[["equipo","Equipo","👷"],["panel","Panel","📊"],["pedidos","Pedidos","📦"],["tareas","Mensajes","📢"],["clientes","Clientes","👥"]]:[["pedidos","Pedidos","📦"],["clientes","Clientes","👥"]]}
 function render(){saveWa();
   var app=$("app"),nav=$("nav"),out=$("out");
   if(!ses||ses.cambiar){nav.innerHTML="";out.style.display=ses?"":"none";$("bell").style.display="none";$("ttl").textContent="🥩 Reparto";app.innerHTML=vLogin();return}
@@ -647,7 +639,7 @@ function render(){saveWa();
   nav.innerHTML=ts.map(function(t){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'"><span class="ico">'+(t[2]||"")+'</span>'+t[1]+'</button>'}).join("");
   var v;
   if(verNotif)v=vNotif();else if(sel)v=vDetalle();else if(nuevo)v=vNuevo();else if(masivo&&tab==="clientes")v=vMasivo();
-  else if(tab==="pedidos")v=(isAdm()&&!pedSel?vPollos():"")+vPedidos();else if(tab==="admsaldos"&&isAdm())v=vAdmSaldos();else if(tab==="ruta")v=vRuta();else if(tab==="saldos")v=vSaldos();else if(tab==="panel")v=vPanel();else if(tab==="tareas")v=vTareas();else if(tab==="equipo"&&isJefe())v=vEquipo();else v=vClientes();
+  else if(tab==="pedidos")v=(ses.rol==="rep"&&!pedSel?vAvisosRep():"")+(isAdm()&&!pedSel?vPollos():"")+vPedidos();else if(tab==="admsaldos"&&isAdm())v=vAdmSaldos();else if(tab==="saldos")v=vSaldos();else if(tab==="panel")v=vPanel();else if(tab==="tareas")v=vTareas();else if(tab==="equipo"&&isJefe())v=vEquipo();else v=vClientes();
   var oc=app.querySelector(".chips"),sl=oc?oc.scrollLeft:null;
   var bl=$("bell"),nn=notifsMias().filter(function(n){return !nLeidas()[n.id]}).length;bl.style.display="";bl.textContent="🔔"+(nn?" "+nn:"");
   app.dataset.v=sel?"clientes":nuevo||masivo?"clientes":tab;
