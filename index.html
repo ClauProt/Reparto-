@@ -369,7 +369,7 @@ function badge(e){return '<span class="badge '+esc(e||"ok")+'">'+esc(EST[e||"ok"
 function vLogin0(){
   if(loginMode==="rep"||loginMode==="adm"){
     var esA=loginMode==="adm";
-    var op=dirList.filter(function(e){return esA?e.tipo==="admin":e.tipo!=="admin"}).map(function(e){return '<option>'+esc(e.nombre)+'</option>'}).join("");
+    var op=dirList.filter(function(e){return esA?e.tipo==="admin":e.tipo!=="admin"}).map(function(e){return '<option>'+esc(e.nombre)+'</option>'}).join("");op='<option value="">— Elegí tu nombre —</option>'+op;
     return '<div class="card"><h2>'+(esA?'OFICINA':'REPARTO')+'</h2><label>Elegí tu nombre</label><select id="nom">'+op+'</select><label>Tu clave (4 dígitos)</label><input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off"><div class="note">Si es tu primera vez, dejala vacía y tocá Entrar: ahí creás tu clave.</div><button class="btn" data-act="entrarRep">Entrar</button><button class="btn sec" data-act="volver">Volver</button><div class="note">Si no aparecés en la lista, pedile al jefe que te agregue.</div><div id="err" class="note"></div></div>';
   }
   if(loginMode==="crear"||loginMode==="crearJefe"){
