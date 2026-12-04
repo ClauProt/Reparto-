@@ -363,7 +363,7 @@ function vDetalle(){
   else if(fTab==="wa")body=vWa(c);
   else if(fTab==="enc"&&isJefe()){var rs0=destinos("__cliente",c.nombre);body='<div class="card"><h2>Encargo sobre este cliente</h2><div class="note">Le llega a: '+(rs0.length?esc(rs0.join(", ")):'nadie todavía (asigná la ruta '+esc(c.ruta||"")+' desde Equipo)')+'</div>'+encBloque("cli:"+c.id)+'</div>'}
   else if(fTab==="mas")body=!isJefe()?'<div class="card"><h2>Más</h2><div class="note">Para mover este cliente de ruta o eliminarlo, avisale al jefe.</div></div>':'<div class="card"><h2>Ruta</h2><select id="cruta">'+rutaOpts(c.ruta||"","Sin ruta")+'</select></div><div class="card"><h2>Eliminar cliente</h2><div class="note">Borra el cliente con todo su historial. No se puede deshacer.</div><button class="x" style="color:var(--bad);margin-top:8px" data-act="'+(confirmId==="cli:"+c.id?'delcli':'askcli')+'" data-id="'+esc(c.id)+'">'+(confirmId==="cli:"+c.id?'Confirmar: eliminar cliente y todo su historial':'Eliminar cliente')+'</button></div>';
-  else body=tareas+vMov(c)+'<div class="card"><h2>Historial de visitas</h2>'+h+'</div>';
+  else body=tareas+vMov(c)+'<div class="card"><h2>Historial de visitas</h2>'+h+'</div>'+((c.fin&&Date.now()-c.fin.ts<86400000)?'<div class="card"><h2>¿Cargaste mal la visita?</h2><div class="note">Quita la última visita y su entrega, y deja al cliente como pendiente otra vez. Si había un reclamo, el aviso que ya se mandó no se borra.</div>'+(confirmId==="undoV"?'<button class="btn" data-act="undovisita">Confirmar: deshacer visita</button>':'<button class="btn sec" data-act="undoask">Deshacer última visita</button>')+'</div>':'');
   var bb=(borrBanner===c.id&&!editId&&fTab==="cuenta")?'<div class="card" style="border:2px solid var(--acc)"><h2>⚠️ Tenías una carga sin finalizar</h2><div class="note">Se recuperó lo que habías escrito. Revisalo y tocá Finalizar para guardarlo, o descartalo.</div><div class="row"><button class="btn" data-act="finalizar">Finalizar ahora</button><button class="btn sec" data-act="borrdesc">Descartar</button></div></div>':'';
   return bb+head+tabs+body;
 }
@@ -379,26 +379,37 @@ function vAvisosRep(){
   var hh=hechas.length?'<div class="card"><h2>Hechas hoy</h2>'+hechas.map(function(t){return '<div class="item done">'+esc(t.texto)+'</div>'}).join("")+'</div>':'';
   return avisos+tareas+hh}
 /* ---------- cámara y motores ---------- */
-var CAMP=[["Medias","medias"],["Piernas","piernas"],["Espaldas","espaldas"],["Pollo Av","polloav"],["Piernas de T","piernast"],["Espalda de T","espaldat"],["Cerdo","cerdo"]];
+var CAMC=[["media","½"],["p","P"],["e","E"],["mt","½<br>Toro"],["pt","P.<br>Toro"],["et","E.<br>Toro"],["cerdo","Cerdo"]];
+var CAMM=[["Medias","media"],["Piernas","p"],["Espaldas","e"],["Pollo Av","pollo"],["Medias de T","mt"],["Piernas de T","pt"],["Espalda de T","et"],["Cerdo","cerdo"]];
 var camFecha="", camQ={}, camMot=[];
+function camDig(v){return String(v==null?"":v).replace(/\D/g,"").slice(0,2)}
+function camTot(k){if(k==="pollo")return parseInt(camQ.pollo||"0",10)||0;var t=0;for(var r=1;r<=7;r++)t+=parseInt(camQ[r+"_"+k]||"0",10)||0;return t}
 function camDoc(){return byId("camara",hoyStr())}
 function camInit(){var h=hoyStr();if(camFecha===h)return;camFecha=h;var b=ses?borrAll()["k:"+ses.nombre+":"+h]:null,d=camDoc();
   camQ=b&&b.q?b.q:(d&&d.q?JSON.parse(JSON.stringify(d.q)):{});camMot=b&&b.mot?b.mot.slice():(d&&d.motores?d.motores.slice():[])}
-function camBorr(){if(!ses)return;var d=camDoc(),dif=false;
-  CAMP.forEach(function(x){if(String(camQ[x[1]]||"").trim()!==String((d&&d.q&&d.q[x[1]])||"").trim())dif=true});
+function camLeer(){document.querySelectorAll("[id^=cq_]").forEach(function(e){camQ[e.id.slice(3)]=camDig(e.value)})}
+function camBorr(){if(!ses)return;var d=camDoc(),dq=(d&&d.q)||{},dif=false,ks={};
+  Object.keys(camQ).forEach(function(k){ks[k]=1});Object.keys(dq).forEach(function(k){ks[k]=1});
+  Object.keys(ks).forEach(function(k){if(String(camQ[k]||"")!==String(dq[k]||""))dif=true});
   if(camMot.slice().sort().join()!==((d&&d.motores)||[]).slice().sort().join())dif=true;
   borrSet("k:"+ses.nombre+":"+hoyStr(),dif?{q:camQ,mot:camMot}:null)}
-function camMsg(){return "*CAMARA*\n\n"+CAMP.map(function(x){return x[0]+": "+String(camQ[x[1]]||"").trim()}).join("\n")+"\n\n*MOTORES*\n\n"+camMot.slice().sort().join(", ")}
-function camGuardar(){var q={};CAMP.forEach(function(x){q[x[1]]=String(camQ[x[1]]||"").trim()});
+function camMsg(){return "*CAMARA*\n\n"+CAMM.map(function(x){var t=camTot(x[1]);return x[0]+":"+(t>0?" "+t:"")}).join("\n")+"\n\n*MOTORES*\n\n"+camMot.slice().sort().join(", ")}
+function camGuardar(){var q={};Object.keys(camQ).forEach(function(k){if(camQ[k]!=="")q[k]=camQ[k]});
   put("camara",{id:hoyStr(),fecha:hoyStr(),q:q,motores:camMot.slice().sort(),autor:ses.nombre,ts:Date.now()});logAct("Cargó cámara","");borrSet("k:"+ses.nombre+":"+hoyStr(),null)}
+function camTotUpd(){CAMM.forEach(function(x){var e=$("ct_"+x[1]);if(e){var t=camTot(x[1]);e.textContent=t>0?t:"·"}})}
 function vCamara(){camInit();var d=camDoc();
   var fTxt=new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"numeric"});
-  var inp=CAMP.map(function(x){return '<div><label>'+esc(x[0])+'</label><input id="cq_'+x[1]+'" type="text" inputmode="decimal" placeholder="0" value="'+esc(camQ[x[1]]||"")+'" autocomplete="off"></div>'}).join("");
+  var cel='padding:9px 0;text-align:center;border-radius:8px;min-width:0;width:100%';
+  var grid='display:grid;grid-template-columns:26px repeat(7,1fr);gap:4px;align-items:center';
+  var head='<div style="'+grid+';margin-top:8px"><div></div>'+CAMC.map(function(c){return '<div class="k" style="text-align:center;font-size:11px;line-height:1.15">'+c[1]+'</div>'}).join("")+'</div>';
+  var rows="";for(var r=1;r<=7;r++){rows+='<div style="'+grid+';margin-top:4px"><div class="k" style="text-align:center"><b>'+r+'</b></div>'+CAMC.map(function(c){return '<input id="cq_'+r+'_'+c[0]+'" type="text" inputmode="numeric" maxlength="2" placeholder="" value="'+esc(camQ[r+"_"+c[0]]||"")+'" autocomplete="off" style="'+cel+'">'}).join("")+'</div>'}
+  var tot='<div style="'+grid+';margin-top:8px;border-top:2px solid var(--ink);padding-top:6px"><div class="k" style="font-size:10px;text-align:center">Tot.</div>'+CAMC.map(function(c){var t=camTot(c[0]);return '<div id="ct_'+c[0]+'" style="text-align:center;font-weight:700">'+(t>0?t:"·")+'</div>'}).join("")+'</div>';
   var mot=[1,2,4].map(function(n){return '<button data-act="cmot" data-v="'+n+'" class="'+(camMot.indexOf(String(n))>=0?'on':'')+'">'+n+'</button>'}).join("");
   var pend=ses&&borrAll()["k:"+ses.nombre+":"+hoyStr()];
-  return '<div class="card"><h2>❄️ Stock de cámara</h2><div class="note">'+esc(fTxt)+(d?' · cargado por '+esc(d.autor)+' a las '+esc(new Date(d.ts).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})):' · todavía sin cargar hoy')+'</div>'+
+  return '<div class="card"><h2>❄️ Cámara</h2><div class="note">'+esc(fTxt)+(d?' · cargado por '+esc(d.autor)+' a las '+esc(new Date(d.ts).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})):' · todavía sin cargar hoy')+'</div>'+
     (pend?'<div class="warnbar" style="margin-top:8px">Hay cambios sin guardar.</div>':'')+
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+inp+'</div>'+
+    '<div class="note" style="margin-top:8px">Rieles 1 a 7 (filas). T = Toro.</div>'+head+rows+tot+
+    '<div style="display:flex;align-items:center;gap:12px;margin-top:14px"><label style="margin:0;flex:1">Pollo Av</label><input id="cq_pollo" type="text" inputmode="numeric" maxlength="2" value="'+esc(camQ.pollo||"")+'" autocomplete="off" style="'+cel+';width:80px"></div>'+
     '<label>Motores encendidos</label><div class="seg">'+mot+'</div>'+
     '<button class="btn" data-act="camsave">Guardar</button><button class="btn sec" data-act="camwa">Enviar por WhatsApp</button><div id="errc" class="note"></div></div>'}
 /* ---------- jefe ---------- */
@@ -777,12 +788,19 @@ document.addEventListener("click",function(ev){
       nm.delta=r2((old.delta||0)+total-(old.total||0));nm.metodo=en>0?movMet:"";nm.nota=nt;nm.editado=true;nm.editor=ses.nombre;put("movs",nm);logAct("Editó movimiento",nm.clienteNombre);
       editId=null;draftEnt="";draftEfe="";draftTra="";draftMNota="";render();return}
     var ta=$("nota"),tx=ta?ta.value.trim():draftNota.trim(),est=draftEstado||c3.estado||"ok",now=Date.now(),dt=new Date(now);
-    if(en>0)put("movs",{id:uid(),ruta:c3.ruta||"",clienteId:c3.id,clienteNombre:c3.nombre,tipo:"compra",anterior:r2(base),compra:0,entrega:en,efectivo:ef,transferencia:tr,total:r2(base-en),acancelar:r2(Math.max(0,base-en)),delta:-en,metodo:movMet,nota:nt,autor:ses.nombre,ts:now});
-    put("notas",{id:uid(),ruta:c3.ruta||"",clienteId:c3.id,clienteNombre:c3.nombre,texto:tx,estado:est,entrega:en,autor:ses.nombre,ts:now});
+    var nid=uid(),mid=en>0?uid():"";
+    c3.fin={ts:now,nota:nid,mov:mid,prev:{estado:c3.estado||"ok",ultima:c3.ultima||0,vdia:c3.vdia||"",vts:c3.vts||0,ord:c3.ord==null?-1:c3.ord}};
+    if(en>0)put("movs",{id:mid,ruta:c3.ruta||"",clienteId:c3.id,clienteNombre:c3.nombre,tipo:"compra",anterior:r2(base),compra:0,entrega:en,efectivo:ef,transferencia:tr,total:r2(base-en),acancelar:r2(Math.max(0,base-en)),delta:-en,metodo:movMet,nota:nt,autor:ses.nombre,ts:now});
+    put("notas",{id:nid,ruta:c3.ruta||"",clienteId:c3.id,clienteNombre:c3.nombre,texto:tx,estado:est,entrega:en,autor:ses.nombre,ts:now});
     c3.estado=est;c3.ultima=now;c3.vdia=dt.toLocaleDateString("sv-SE");c3.vts=now;c3.ord=dt.getHours()*3600+dt.getMinutes()*60+dt.getSeconds();put("clientes",c3);
     if(est==="reclamo"){notificar("reclamo",c3);logAct("Cargó reclamo",c3.nombre)}else if(tx){notificar("nota",c3);logAct("Escribió nota",c3.nombre)}
     logAct(en>0?"Finalizó visita · entrega "+money.format(en):"Finalizó visita",c3.nombre);
     borrSet(keyC(c3.id),null);borrBanner="";sel=null;draftEstado=null;draftNota="";draftEnt="";draftEfe="";draftTra="";draftMNota="";render();window.scrollTo(0,0)}
+  else if(a==="undoask"){confirmId="undoV";render()}
+  else if(a==="undovisita"){var cu=byId("clientes",sel);if(!cu||!cu.fin)return;var f=cu.fin;
+    if(f.nota)rem("notas",f.nota);if(f.mov)rem("movs",f.mov);
+    cu.estado=f.prev.estado;cu.ultima=f.prev.ultima;cu.vdia=f.prev.vdia||undefined;cu.vts=f.prev.vts||undefined;cu.ord=f.prev.ord>=0?f.prev.ord:undefined;delete cu.fin;
+    put("clientes",cu);logAct("Deshizo la visita",cu.nombre);confirmId=null;render()}
   else if(a==="borrdesc"){if(sel){borrSet(keyC(sel),null)}loadBorrCli(sel);borrBanner="";render()}
   else if(a==="pborrdesc"){if(pedSel)borrSet(keyP(pedSel),null);render()}
   else if(a==="admed"&&isAdm()){admEd=(admEd===id?"":id);render()}
@@ -791,8 +809,8 @@ document.addEventListener("click",function(ev){
     if(inp.value.trim()===""){var em=$("errs");if(em)em.textContent="Escribí el nuevo saldo (0 si queda cancelado).";return}
     setSaldo(cc,num0(inp.value));admEd="";admMsg="✓ Saldo de "+cc.nombre+" actualizado.";render()}
   else if(a==="cmot"){saveDrafts();var ix=camMot.indexOf(v);if(ix>=0)camMot.splice(ix,1);else camMot.push(v);camBorr();render()}
-  else if(a==="camsave"){CAMP.forEach(function(x){var e=$("cq_"+x[1]);if(e)camQ[x[1]]=e.value});camGuardar();var ec=$("errc");if(ec)ec.textContent="✓ Guardado.";render()}
-  else if(a==="camwa"){CAMP.forEach(function(x){var e=$("cq_"+x[1]);if(e)camQ[x[1]]=e.value});camGuardar();window.open("https://wa.me/?text="+encodeURIComponent(camMsg()),"_blank")}
+  else if(a==="camsave"){camLeer();camGuardar();var ec=$("errc");if(ec)ec.textContent="✓ Guardado.";render()}
+  else if(a==="camwa"){camLeer();camGuardar();window.open("https://wa.me/?text="+encodeURIComponent(camMsg()),"_blank")}
   else if(a==="admdia"&&isAdm()){pedFecha=v;pedManual=true;render()}
   else if(a==="admprev"&&isAdm()){admPreview()}
   else if(a==="admcancel"&&isAdm()){admPrev=null;render()}
@@ -857,7 +875,7 @@ document.addEventListener("input",function(ev){
     if(movMet==="ambos"){eg=num0($("mefe").value)+num0($("mtra").value);var me=$("ment");if(me)me.value=fmt(eg)}else eg=num0($("ment").value);
     if(rs){var rv=r2(parseFloat(rs.dataset.base)-eg);rs.textContent=money.format(rv);var mw=$("mwarn");if(mw)mw.textContent=rv<0?"⚠️ La entrega supera el saldo: el cliente queda a favor por "+money.format(-rv)+".":""}}
   if(id0==="admnv")ev.target.value=fmtStr(ev.target.value);
-  if(/^cq_/.test(id0)){camQ[id0.slice(3)]=ev.target.value;camBorr()}
+  if(/^cq_/.test(id0)){var dv=camDig(ev.target.value);ev.target.value=dv;camQ[id0.slice(3)]=dv;camBorr();camTotUpd()}
   if(id0==="admq"){admq=ev.target.value;var al=$("admlista");if(al)al.innerHTML=admListaHTML()}
   if(sel&&!editId&&(id0==="ment"||id0==="mefe"||id0==="mtra"||id0==="nota"||id0==="mnt"))saveBorrCli();
   if(pedSel&&(/^pq_/.test(id0)||id0==="pdet"))savePedBorr();
