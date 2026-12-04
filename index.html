@@ -379,19 +379,25 @@ function rutaOk(c,rf){return !rf||(rf==="__none"?!c.ruta:c.ruta===rf)}
 function rutaOpts(sel0,sin,lista){return (sin?'<option value="">'+sin+'</option>':'')+(lista||RUTAS).map(function(r){return '<option value="'+esc(r)+'"'+(sel0===r?' selected':'')+'>'+esc(r)+'</option>'}).join("")}
 function listaHTML(rf,noq){
   var t=noq?"":q.trim().toLowerCase();
-  var l=cliVis().filter(function(c){return (!t||c.nombre.toLowerCase().indexOf(t)>=0)&&rutaOk(c,rf)}).sort(function(a,b){return cmpOrden(a,b,function(x,y){return x.nombre.localeCompare(y.nombre)})});
+  var l=cliVis().filter(function(c){return !c.inh&&(!t||c.nombre.toLowerCase().indexOf(t)>=0)&&rutaOk(c,rf)}).sort(function(a,b){return cmpOrden(a,b,function(x,y){return x.nombre.localeCompare(y.nombre)})});
   if(!l.length)return '<div class="empty">'+(cliVis().length?(rf?'No hay clientes en esta ruta':'No hay coincidencias'):(isJefe()||misRutas().length?'Todavía no hay clientes. Agregá el primero.':'Todavía no tenés rutas de clientes asignadas. Pedíselo al jefe.'))+'</div>';
   var bk=borrAll();
   function fila(c){var s=saldoDe(c.id),at=atrasoDe(c.id),ih=!!c.inh;
     var sd=s>0?'<div style="text-align:right;margin-top:4px"><b style="color:'+(at?'var(--bad)':'var(--warn)')+'">'+esc(money.format(s))+'</b>'+(at?'<div class="k">atrasado</div>':'')+'</div>':'';
     return '<div class="item tap'+(ih?' inh':(atendido(c)?' hecho':''))+'" data-act="open" data-id="'+esc(c.id)+'"><div><b>'+esc(c.nombre)+'</b><small>'+(rf?'':(c.ruta?esc(c.ruta)+' · ':''))+(ih?'No está comprando':'Última visita: '+esc(hace(c.ultima))+(atendido(c)?' · ✓ Atendido':''))+(ses&&bk[keyC(c.id)]?' · <b style="color:var(--acc)">✎ Sin finalizar</b>':'')+'</small></div><div style="text-align:right;display:flex;align-items:center;gap:10px">'+(ih?'':'<div>'+badge(c.estado)+sd+'</div>')+(ih&&s>0?'<div>'+sd+'</div>':'')+'<button class="ib '+(ih?'mas':'menos')+'" data-act="inhab" data-id="'+esc(c.id)+'" aria-label="'+(ih?'Habilitar':'Deshabilitar')+' cliente">'+(ih?'+':'\u2212')+'</button></div></div>'}
   var ac=l.filter(function(c){return !c.inh}),ina=l.filter(function(c){return c.inh});
-  return ac.map(fila).join("")+(ina.length?'<h2 style="margin:18px 0 4px">Inhabilitados ('+ina.length+')</h2><div class="note" style="margin:0 0 4px">No aparecen en Pedidos. Tocá + para volver a habilitarlos.</div>'+ina.map(fila).join(""):"");
+  return ac.map(fila).join("");
 }
+function inhHTML(rf){var t=q.trim().toLowerCase();
+  var ina=cliVis().filter(function(c){return c.inh&&(!t||c.nombre.toLowerCase().indexOf(t)>=0)&&rutaOk(c,rf)}).sort(function(a,b){return a.nombre.localeCompare(b.nombre)});
+  if(!ina.length)return "";
+  var bk=borrAll();
+  return '<div class="card"><h2>Inhabilitados ('+ina.length+')</h2><div class="note" style="margin:0 0 4px">No aparecen en Pedidos. Tocá + para volver a habilitarlos.</div>'+ina.map(function(c){var s=saldoDe(c.id);
+    return '<div class="item tap inh" data-act="open" data-id="'+esc(c.id)+'"><div><b>'+esc(c.nombre)+'</b><small>'+(rf?'':(c.ruta?esc(c.ruta)+' · ':''))+'No está comprando'+(s>0?' · saldo '+esc(money.format(s)):'')+(ses&&bk[keyC(c.id)]?' · <b style="color:var(--acc)">✎ Sin finalizar</b>':'')+'</small></div><button class="ib mas" data-act="inhab" data-id="'+esc(c.id)+'" aria-label="Habilitar cliente">+</button></div>'}).join("")+'</div>'}
 function borrCount(){if(!ses)return 0;var p="c:"+ses.nombre+":",n=0,o=borrAll();Object.keys(o).forEach(function(k){if(k.indexOf(p)===0&&byId("clientes",k.slice(p.length)))n++});return n}
 function vClientes(){
   var nb=borrCount();
-  return (nb?'<div class="card" style="border:2px solid var(--acc)"><b>✎ Tenés '+nb+(nb===1?' carga sin finalizar':' cargas sin finalizar')+'</b><div class="note">Están marcadas en la lista. Abrilas y tocá Finalizar.</div></div>':'')+'<div class="card"><input id="q" placeholder="Buscar cliente" value="'+esc(q)+'"><label>Ruta</label><select id="rfil"><option value="">'+(isJefe()?'Todas las rutas':'Todas mis rutas')+'</option>'+misRutas().map(function(r){return '<option value="'+esc(r)+'"'+(rutaF===r?' selected':'')+'>'+esc(r)+'</option>'}).join("")+(isJefe()?'<option value="__none"'+(rutaF==="__none"?' selected':'')+'>Sin ruta</option>':'')+'</select>'+(isJefe()||misRutas().length?'<button class="btn sm" style="margin-top:10px;width:100%" data-act="nuevo">+ Nuevo cliente</button>':'')+'<button class="x" style="display:block;margin:10px auto 0" data-act="cmenu">'+(cliMenu?"Menos opciones ▲":"Más opciones ▼")+'</button>'+((cliMenu&&(isJefe()||misRutas().length))?'<button class="btn sec sm" style="margin-top:8px;width:100%" data-act="masivo">Mensaje a varios por WhatsApp</button>'+(isJefe()?'<button class="btn sec sm" style="margin-top:8px;width:100%" data-act="importar">Importar clientes de la planilla</button>':''):'')+(impMsg?'<div class="note">'+esc(impMsg)+'</div>':'')+'</div><div class="card" id="lista">'+listaHTML(rutaF)+'</div>';
+  return (nb?'<div class="card" style="border:2px solid var(--acc)"><b>✎ Tenés '+nb+(nb===1?' carga sin finalizar':' cargas sin finalizar')+'</b><div class="note">Están marcadas en la lista. Abrilas y tocá Finalizar.</div></div>':'')+'<div class="card"><input id="q" placeholder="Buscar cliente" value="'+esc(q)+'"><label>Ruta</label><select id="rfil"><option value="">'+(isJefe()?'Todas las rutas':'Todas mis rutas')+'</option>'+misRutas().map(function(r){return '<option value="'+esc(r)+'"'+(rutaF===r?' selected':'')+'>'+esc(r)+'</option>'}).join("")+(isJefe()?'<option value="__none"'+(rutaF==="__none"?' selected':'')+'>Sin ruta</option>':'')+'</select>'+(isJefe()||misRutas().length?'<button class="btn sm" style="margin-top:10px;width:100%" data-act="nuevo">+ Nuevo cliente</button>':'')+'<button class="x" style="display:block;margin:10px auto 0" data-act="cmenu">'+(cliMenu?"Menos opciones ▲":"Más opciones ▼")+'</button>'+((cliMenu&&(isJefe()||misRutas().length))?'<button class="btn sec sm" style="margin-top:8px;width:100%" data-act="masivo">Mensaje a varios por WhatsApp</button>'+(isJefe()?'<button class="btn sec sm" style="margin-top:8px;width:100%" data-act="importar">Importar clientes de la planilla</button>':''):'')+(impMsg?'<div class="note">'+esc(impMsg)+'</div>':'')+'</div><div class="card" id="lista">'+listaHTML(rutaF)+'</div><div id="lista2">'+inhHTML(rutaF)+'</div>';
 }
 function vNuevo(){
   var ult=nuevoLista.length?'<div class="note" style="color:var(--ok)">✓ Agregados ('+nuevoLista.length+'): '+nuevoLista.map(esc).join(", ")+'</div>':'';
@@ -912,7 +918,7 @@ document.addEventListener("click",function(ev){
   else if(a==="deltask"){rem("tareas",id);confirmId=null;render()}
 });
 document.addEventListener("input",function(ev){
-  if(ev.target.id==="q"){q=ev.target.value;var l=$("lista");if(l)l.innerHTML=listaHTML(rutaF)}
+  if(ev.target.id==="q"){q=ev.target.value;var l=$("lista"),l2=$("lista2");if(l)l.innerHTML=listaHTML(rutaF);if(l2)l2.innerHTML=inhHTML(rutaF)}
   if(ev.target.id==="nota")draftNota=ev.target.value;
   if(ev.target.id==="tt")dtT=ev.target.value;if(ev.target.id==="tc")dtC=ev.target.value;
   if(ev.target.id==="mm")draftMonto=ev.target.value;
@@ -942,7 +948,7 @@ document.addEventListener("change",function(ev){var i=ev.target.id;
   if(i==="audf"){var f=ev.target.files&&ev.target.files[0];if(!f)return;leerTarea();
     if(f.size>650000){recMsg="Ese audio pesa demasiado (máximo unos 40 segundos). Grabá uno más corto.";render();return}
     var fr=new FileReader();fr.onload=function(){draftAudio=fr.result;recMsg="";render()};fr.onerror=function(){recMsg="No se pudo leer el audio.";render()};fr.readAsDataURL(f)}
-  if(i==="rfil"){rutaF=ev.target.value;var l=$("lista");if(l)l.innerHTML=listaHTML(rutaF)}
+  if(i==="rfil"){rutaF=ev.target.value;var l=$("lista"),l2=$("lista2");if(l)l.innerHTML=listaHTML(rutaF);if(l2)l2.innerHTML=inhHTML(rutaF)}
   if(i==="cruta"){var c=byId("clientes",sel);if(c&&isJefe()){saveDrafts();moverCliente(c,ev.target.value);logAct("Cambió de ruta",c.nombre+" → "+(c.ruta||"sin ruta"));render()}}
   if(ev.target.dataset&&ev.target.dataset.eq&&isJefe()){var u=byId("equipo",ev.target.dataset.id);if(u){u[ev.target.dataset.eq==="tipo"?"tipo":"rutaPed"]=ev.target.value;if(ev.target.dataset.eq==="tipo"&&ev.target.value==="admin"){u.rutasCli=[];u.rutasKey=[];u.rutaPed=""}put("equipo",u);logAct("Cambió datos de usuario",u.nombre);render()}}
 });
