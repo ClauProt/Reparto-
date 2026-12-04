@@ -70,6 +70,47 @@ h2{font-size:var(--t-md);margin:0 0 6px}
 .dia button{flex:0 0 auto;width:46px;height:46px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font-size:22px}
 nav button .ico{display:block;font-size:20px;line-height:1.15}
 .nombre{font-size:var(--t-lg);font-weight:800;line-height:1.15;margin:8px 0 4px;word-break:break-word}
+
+/* ===== SKIN neumorfismo oscuro: bordó / dorado / crema ===== */
+:root{--bg:#3b0a15;--card:#4d1220;--ink:#fbf1da;--mut:#d9c49a;--line:rgba(251,241,218,.12);--bd:rgba(251,241,218,.07);--acc:#e8bd4a;--acc2:#c99a2a;--onacc:#2e0710;--sh-d:rgba(14,0,4,.62);--sh-l:rgba(255,226,170,.06);--raise:7px 7px 16px var(--sh-d),-5px -5px 13px var(--sh-l);--raise-s:4px 4px 9px var(--sh-d),-3px -3px 8px var(--sh-l);--inset:inset 4px 4px 9px var(--sh-d),inset -3px -3px 8px var(--sh-l);--gold:linear-gradient(145deg,#f3cd65,#d3a232)}
+body{background:radial-gradient(120% 60% at 50% 0,#531326 0,var(--bg) 55%,#2d0710 100%) fixed;color:var(--ink)}
+header{background:rgba(59,10,21,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:0;box-shadow:0 6px 16px rgba(14,0,4,.45)}
+h1{letter-spacing:.2px}
+.logo-h{box-shadow:var(--raise-s),0 0 0 2px rgba(232,189,74,.5)}
+.chip{border:0;background:var(--card);box-shadow:var(--raise-s);color:var(--mut)}
+.chip.live{color:#9af0b8;box-shadow:var(--raise-s),0 0 10px rgba(143,240,176,.25)}
+header button,header .x{border-radius:50%}
+.card{background:linear-gradient(145deg,#541527,#451020);border:0;border-radius:22px;box-shadow:12px 14px 26px rgba(10,0,3,.55),-6px -6px 16px rgba(255,226,170,.05),0 2px 0 rgba(255,226,170,.07) inset;padding:16px}
+input,select,textarea{border:0;border-radius:14px;background:#35091380;background:#360914;box-shadow:var(--inset);padding:13px 14px}
+input:focus,select:focus,textarea:focus{outline:0;box-shadow:var(--inset),0 0 0 2px rgba(232,189,74,.55),0 0 14px rgba(232,189,74,.25)}
+::placeholder{color:rgba(217,196,154,.45)}
+.seg button,.chips button,.ftabs button,.tg button{border:0;border-radius:99px;background:linear-gradient(145deg,#541527,#431020);color:var(--ink);box-shadow:var(--raise-s)}
+.seg button:active,.chips button:active,.ftabs button:active,.tg button:active{box-shadow:var(--inset)}
+.seg button.on,.chips button.on,.ftabs button.on,.tg button.on{background:var(--gold);color:var(--onacc);box-shadow:var(--raise-s),0 0 14px rgba(232,189,74,.35)}
+.btn{border-radius:99px;background:var(--gold);color:var(--onacc);box-shadow:var(--raise-s),0 0 16px rgba(232,189,74,.25);letter-spacing:.2px}
+.btn:active{background:var(--gold);box-shadow:var(--inset);transform:translateY(1px)}
+.btn.sec{background:linear-gradient(145deg,#541527,#431020);color:var(--ink);border:0;box-shadow:var(--raise-s)}
+.btn.sec:active{box-shadow:var(--inset)}
+.item{border-top:1px solid var(--line)}
+.item.tap:active{background:rgba(255,255,255,.03)}
+.item.hecho{box-shadow:inset 3px 0 0 var(--ok)}
+.badge{border:0;background:#360914;box-shadow:var(--inset);padding:3px 10px}
+.badge.ok{color:var(--ok)}.badge.reclamo{color:var(--warn)}.badge.riesgo{color:var(--bad)}
+.warnbar{background:#360914;border:0;box-shadow:var(--inset);border-radius:14px}
+.resta .tot{border-top:2px solid rgba(232,189,74,.6)}
+.hist{border-left:3px solid rgba(232,189,74,.35)}
+.dia button{border:0;border-radius:50%;background:linear-gradient(145deg,#541527,#431020);box-shadow:var(--raise-s)}
+.dia button:active{box-shadow:var(--inset)}
+.x{color:var(--acc)}
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border:0;border-radius:26px;background:linear-gradient(145deg,#4f1225,#3d0b18);box-shadow:var(--raise),0 0 0 1px rgba(251,241,218,.05);padding-bottom:6px}
+nav button{border-radius:20px;padding:7px 0 6px;transition:box-shadow .15s,color .15s}
+nav button.on{color:var(--acc);box-shadow:var(--inset);background:#360914}
+nav button .ico{height:24px;display:flex;align-items:center;justify-content:center}
+nav button .ico svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on .ico svg{filter:drop-shadow(0 0 5px rgba(232,189,74,.6))}
+body{padding-bottom:104px}
+#splash{background:radial-gradient(circle at 50% 40%,#5a1629,#2d0710)}
+#splash .logo-s{box-shadow:var(--raise),0 0 40px rgba(232,189,74,.25)}
 </style>
 </head>
 <body>
@@ -229,6 +270,8 @@ function startSync(){stopSync();var F=FB.F,db=FB.db,jefe=isJefe(),me=jefe?"Jefe"
   listen("notifs","all",F.query(F.collection(db,"notifs"),F.where("para","array-contains",me)));
   listen("plantillas","all",F.query(F.collection(db,"plantillas"),F.where("autor","==",me)));
   if(jefe)listen("actividad","all",F.query(F.collection(db,"actividad"),F.orderBy("ts","desc"),F.limit(100)))}
+function syncDir(){if(!FB||!isJefe())return;data.equipo.forEach(function(e){var d=dirList.filter(function(x){return x.nombre===e.nombre})[0],t=e.tipo==="admin"?"admin":"chofer";
+  if(d&&(d.tipo||"chofer")!==t||(d&&d.tipo===undefined&&t==="chofer"&&false)){d.tipo=t;FB.F.setDoc(FB.F.doc(FB.db,"directorio",slug(e.nombre)),{nombre:e.nombre,email:d.email,tipo:t}).catch(function(){})}})}
 function loadDir(){if(!FB)return;FB.F.getDocs(FB.F.collection(FB.db,"directorio")).then(function(sn){dirList=sn.docs.map(function(d){return d.data()}).sort(function(a,b){return a.nombre.localeCompare(b.nombre)});softRender()}).catch(function(){})}
 function entrar(u){
   if(meUnsub){try{meUnsub()}catch(e){}meUnsub=null}
@@ -249,7 +292,7 @@ function crearAcceso(nombre,pin){
   return FB.Au.createUserWithEmailAndPassword(au2,emailDe(nombre),padPin(pin)).then(function(cr){var uid=cr.user.uid;return FB.Au.signOut(au2).then(function(){return uid})}).then(function(uid){try{FB.A.deleteApp(app2)}catch(e){}return uid},function(e){try{FB.A.deleteApp(app2)}catch(x){}throw e})}
 function altaUsuario(nombre,tipo,rutas,rutaPed,pin){return crearAcceso(nombre,pin).then(function(uid){
   var email=emailDe(nombre);put("equipo",{id:uid,nombre:nombre,tipo:tipo,rutasCli:rutas,rutasKey:rutas.map(rk),rutaPed:rutaPed||"",email:email,cambiada:false});
-  return FB.F.setDoc(FB.F.doc(FB.db,"directorio",slug(nombre)),{nombre:nombre,email:email}).then(function(){logAct("Agregó repartidor",nombre)})})}
+  return FB.F.setDoc(FB.F.doc(FB.db,"directorio",slug(nombre)),{nombre:nombre,email:email,tipo:tipo==="admin"?"admin":"chofer"}).then(function(){logAct("Agregó repartidor",nombre)})})}
 function byId(c,id){return data[c].filter(function(x){return x.id===id})[0]}
 /* ---------- usuarios, rutas y permisos (la regla vive acá; con servidor propio se repite en las reglas de la base) ---------- */
 var SEED=[["Mauricio","ocasional",[],"Vista Flores"],["Ezequiel","chofer",["San Carlos","Tupungato"],"Tupungato"],["Rodrigo Valenzuela","ocasional",[],"San Carlos"],["Rodrigo Albert","chofer",["Tunuyán"],"Tunuyán"],["Diego Arancibia","chofer",["Vista Flores","El Cordón del Plata"],"El Cordón del Plata"]];
@@ -313,9 +356,10 @@ function badge(e){return '<span class="badge '+esc(e||"ok")+'">'+esc(EST[e||"ok"
 
 /* ---------- login ---------- */
 function vLogin0(){
-  if(loginMode==="rep"){
-    var op=dirList.map(function(e){return '<option>'+esc(e.nombre)+'</option>'}).join("");
-    return '<div class="card"><h2>Soy repartidor</h2><label>Elegí tu nombre</label><select id="nom">'+op+'</select><label>Tu clave (4 dígitos)</label><input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off"><div class="note">Si es tu primera vez, dejala vacía y tocá Entrar: ahí creás tu clave.</div><button class="btn" data-act="entrarRep">Entrar</button><button class="btn sec" data-act="volver">Volver</button><div class="note">Si no aparecés en la lista, pedile al jefe que te agregue.</div><div id="err" class="note"></div></div>';
+  if(loginMode==="rep"||loginMode==="adm"){
+    var esA=loginMode==="adm";
+    var op=dirList.filter(function(e){return esA?e.tipo==="admin":e.tipo!=="admin"}).map(function(e){return '<option>'+esc(e.nombre)+'</option>'}).join("");
+    return '<div class="card"><h2>'+(esA?'Soy administrativo':'Soy repartidor')+'</h2><label>Elegí tu nombre</label><select id="nom">'+op+'</select><label>Tu clave (4 dígitos)</label><input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off"><div class="note">Si es tu primera vez, dejala vacía y tocá Entrar: ahí creás tu clave.</div><button class="btn" data-act="entrarRep">Entrar</button><button class="btn sec" data-act="volver">Volver</button><div class="note">Si no aparecés en la lista, pedile al jefe que te agregue.</div><div id="err" class="note"></div></div>';
   }
   if(loginMode==="crear"||loginMode==="crearJefe"){
     return '<div class="card"><h2>Creá tu clave</h2><div class="note">'+(loginMode==="crear"?'Hola '+esc(loginName)+'. ':'')+'Elegí una clave de 4 dígitos. La vas a usar cada vez que entres.</div><label>Clave nueva</label><input id="pin1" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off"><label>Repetila</label><input id="pin2" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off"><button class="btn" data-act="crearpin">Guardar y entrar</button><button class="btn sec" data-act="volver">Volver</button><div id="err" class="note"></div></div>';
@@ -323,7 +367,7 @@ function vLogin0(){
   if(loginMode==="jefe"){
     return '<div class="card"><h2>Soy el jefe</h2><label>Clave</label><input id="pin" type="password" inputmode="numeric" placeholder="Tu clave"><button class="btn" data-act="entrarJefe">Entrar</button><button class="btn sec" data-act="volver">Volver</button><button class="x" style="display:block;margin:10px auto 0" data-act="jefecrear">Primera vez: crear cuenta de jefe</button><div id="err" class="note"></div></div>';
   }
-  return '<div class="card"><h2>¿Quién sos?</h2><button class="btn" data-act="modoRep">🚚 Soy repartidor</button><button class="btn sec" data-act="modoJefe">👔 Soy el jefe</button><div class="note">Cada uno ve su pantalla. Entrá con tu nombre y tu clave de 4 dígitos.</div></div>';
+  return '<div class="card"><h2>¿Quién sos?</h2><button class="btn" data-act="modoRep">🚚 Soy repartidor</button><button class="btn sec" data-act="modoAdm">🧾 Soy administrativo</button><button class="btn sec" data-act="modoJefe">👔 Soy el jefe</button><div class="note">Cada uno ve su pantalla. Entrá con tu nombre y tu clave de 4 dígitos.</div></div>';
 }
 
 /* ---------- clientes (compartido) ---------- */
@@ -551,7 +595,7 @@ function vNotif(){
     if(n.tipo==="tarea"||n.tipo==="aviso")return '<div class="item tap" data-act="tab" data-v="pedidos"><div><b>'+esc(n.autor)+(n.tipo==="aviso"?' mandó un aviso':' te encargó algo')+'</b>'+(nuevo?' <span class="badge ok">nueva</span>':'')+'<small>'+esc(n.texto||"🎤 Audio")+(n.audio&&n.texto?" · 🎤":"")+(n.clienteNombre?" · "+esc(n.clienteNombre):"")+' · '+esc(fechaHora(n.ts))+'</small></div></div>';
     return '<div class="item'+(ok?' tap':'')+'"'+(ok?' data-act="open" data-ft="visita" data-id="'+esc(n.clienteId)+'"':'')+'><div><b>'+esc(n.autor)+(n.tipo==="reclamo"?' cargó un reclamo':n.tipo==="tarea"?' te encargó algo':' escribió en un cliente')+'</b>'+(nuevo?' <span class="badge ok">nueva</span>':'')+'<small>'+(n.tipo==="tarea"?esc(n.texto||"🎤 Audio")+(n.audio&&n.texto?" · 🎤":"")+(n.clienteNombre?" · "+esc(n.clienteNombre):""):esc(n.clienteNombre))+' · '+esc(fechaHora(n.ts))+'</small></div></div>'}).join(""):'<div class="empty">Sin notificaciones</div>';
   return '<div class="card"><button class="x" data-act="notifx">← Volver</button><h2 style="margin-top:8px">Notificaciones</h2>'+h+'<div class="note">Avisan cuando alguien escribe una nota o carga un reclamo en un cliente, o cuando el jefe te encarga algo o manda un aviso.</div></div>'}
-function vEquipo(){
+function vEquipo(){syncDir();
   var us=data.equipo.slice().sort(function(a,b){return a.nombre.localeCompare(b.nombre)});
   var lista=us.map(function(u){
     var open=eqOpen===u.id,rs=(u.rutasCli||[]);
@@ -666,13 +710,14 @@ function vAdmSaldos(){
       '<div class="row" style="margin-top:12px">'+(P.ok.length?'<button class="btn" data-act="admapply">Aplicar '+P.ok.length+' cambios</button>':'')+'<button class="btn sec" data-act="admcancel">Cancelar</button></div></div>'}
   var und=ul?'<div class="card"><div class="note" style="margin:0 0 8px">Última importación: '+esc(fechaHora(ul))+' · '+cuantos+' saldos.</div>'+(confirmId==="admundo"?'<button class="btn" data-act="admundo">Confirmar: deshacer</button>':'<button class="btn sec" data-act="admundoask">Deshacer última importación</button>')+'</div>':'';
   return res+edit+imp+pv+und+det}
+var NAVICO={clientes:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.7.2 4.5 2.4 4.5 5.3"/></svg>',pedidos:'<svg viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>',camara:'<svg viewBox="0 0 24 24"><path d="M12 2v20M4.2 6.5l15.6 11M19.8 6.5 4.2 17.5"/><path d="M9.5 3.8 12 6l2.5-2.2M9.5 20.2 12 18l2.5 2.2"/></svg>',admsaldos:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.8 8.8c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2s1 1.7 2.8 2.1c1.8.4 2.8.9 2.8 2.1s-1.2 2-2.8 2c-1.3 0-2.4-.6-2.9-1.5M12 5.8v1.6M12 16.6v1.6"/></svg>',equipo:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>',panel:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',tareas:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>'};
 function tabsFor(){if(isAdm())return [["pedidos","Pedidos","📦"],["admsaldos","Saldos","💰"],["camara","Cámara","❄️"]];return ses.rol==="jefe"?[["equipo","Equipo","👷"],["panel","Panel","📊"],["pedidos","Pedidos","📦"],["tareas","Mensajes","📢"],["clientes","Clientes","👥"],["camara","Cámara","❄️"]]:[["clientes","Clientes","👥"],["pedidos","Pedidos","📦"],["camara","Cámara","❄️"]]}
 function render(){saveWa();
   var app=$("app"),nav=$("nav"),out=$("out");
   if(!ses||ses.cambiar){nav.innerHTML="";out.style.display=ses?"":"none";$("bell").style.display="none";$("ttl").textContent="🥩 Reparto";app.innerHTML=vLogin();return}
   out.style.display="";$("ttl").textContent=ses.rol==="jefe"?"👔 Jefe":(isAdm()?"🧾 ":"🚚 ")+ses.nombre;
   var ts=tabsFor();if(!tab||!ts.some(function(t){return t[0]===tab}))tab=ts[0][0];
-  nav.innerHTML=ts.map(function(t){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'"><span class="ico">'+(t[2]||"")+'</span>'+t[1]+'</button>'}).join("");
+  nav.innerHTML=ts.map(function(t){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'"><span class="ico">'+(NAVICO[t[0]]||t[2]||"")+'</span>'+t[1]+'</button>'}).join("");
   var v;
   if(verNotif)v=vNotif();else if(sel)v=vDetalle();else if(nuevo)v=vNuevo();else if(masivo&&tab==="clientes")v=vMasivo();
   else if(tab==="pedidos")v=(ses.rol==="rep"&&!pedSel?vAvisosRep():"")+(isAdm()&&!pedSel?vPollos():"")+vPedidos();else if(tab==="admsaldos"&&isAdm())v=vAdmSaldos();else if(tab==="camara")v=vCamara();else if(tab==="saldos")v=vSaldos();else if(tab==="panel")v=vPanel();else if(tab==="tareas")v=vTareas();else if(tab==="equipo"&&isJefe())v=vEquipo();else v=(ses.rol==="rep"&&tab==="clientes"?vAvisosRep():"")+vClientes();
@@ -692,6 +737,7 @@ document.addEventListener("click",function(ev){
   var a=el.dataset.act,id=el.dataset.id,v=el.dataset.v;
   if(a==="tab"){clearEnc();verNotif=false;masivo=false;pedSel=null;editId=null;tab=v;sel=null;nuevo=false;confirmId=null;render()}
   else if(a==="modoRep"){loginMode="rep";render()}
+  else if(a==="modoAdm"){loginMode="adm";render()}
   else if(a==="modoJefe"){loginMode="jefe";render()}
   else if(a==="volver"){if(ses&&ses.cambiar){doSignOut();return}editId=null;if(!ses)loginMode=null;sel=null;nuevo=false;draftEstado=null;draftNota="";render()}
   else if(a==="entrarRep"){
