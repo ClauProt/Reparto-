@@ -131,7 +131,7 @@ sp.onclick=fin;setTimeout(fin,1150)})();
 "use strict";
 var JEFE_PIN="2026"; // PROTOTIPO: cambialo. No es seguridad real, solo separa las pantallas.
 var LS="reparto_clientes_v1", SS="reparto_sesion_v1";
-var RUTAS=["Tupungato","San Carlos","El Cordón del Plata","Vista Flores","Tunuyán"], rutaSel="", rutaF="";
+var RUTAS=["Tupungato","San Carlos","El Cordón del Plata","Vista Flores","Tunuyán"], rutaSel="", rutaF=null, rutaFU="";
 var PROD=[["media","½"],["p","P"],["e","E"],["pollos","Pollos"],["moler","P/Moler"],["pechito","Pechito"],["carre","Carré"],["bondiola","Bondiola"],["blomo","B Lomo"],["cerdo","½ Cerdo"]];
 function nextDelivery(){var d=new Date();d.setDate(d.getDate()+1);if(d.getDay()===0)d.setDate(d.getDate()+1);return d.toLocaleDateString("sv-SE")}
 function defaultPedFecha(){var n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate());if(n.getHours()>=15)d.setDate(d.getDate()+1);if(d.getDay()===0)d.setDate(d.getDate()+1);return d.toLocaleDateString("sv-SE")}
@@ -187,7 +187,7 @@ function vMov(c){
   var pp=pedOf(c.id),fTxt=new Date(pedFecha+"T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"numeric"});
   var ped=old?'':'<div class="card"><h2>Pedido · '+esc(fTxt)+'</h2>'+(pp?totList(sumPed([pp]))+(pp.detalle?'<div class="hist"><small>Detalle</small><div>'+esc(pp.detalle)+'</div></div>':''):'<div class="empty">Sin pedido</div>')+'</div>';
   var aviso=atrasoDe(c.id)&&!old?'<div class="warnbar">Arrastra saldo de semanas anteriores.</div>':'';
-  var fix=isJefe()&&!old?'<div class="card"><h2>Corregir saldo</h2><div class="note">Solo el jefe y el administrativo pueden cambiarlo.</div><input id="admnv" type="text" inputmode="decimal" placeholder="Nuevo saldo a cancelar" autocomplete="off"><button class="btn sec" data-act="admsaldo">Guardar saldo</button></div>':'';
+  var fix=isJefe()&&!old?'<div class="card"><h2>Corregir saldo</h2><div class="note">Solo el jefe y el administrativo pueden cambiarlo.</div><input id="admnv" type="text" inputmode="text" placeholder="Nuevo saldo a cancelar" autocomplete="off"><button class="btn sec" data-act="admsaldo">Guardar saldo</button></div>':'';
   return ped+'<div class="card"><h2>'+(old?'Editar entrega':'Entrega')+'</h2>'+aviso+banEd+resta+'</div>'+est+fin+fix+'<div class="card"><h2>Movimientos</h2>'+h+'</div>';
 }
 function vSaldos(){
@@ -375,29 +375,35 @@ function vLogin0(){
 }
 
 /* ---------- clientes (compartido) ---------- */
-function rutaOk(c,rf){return !rf||(rf==="__none"?!c.ruta:c.ruta===rf)}
+var ZONAS_DIA={1:["San Carlos","Vista Flores"],2:["Tupungato","El Cordón del Plata"],3:["San Carlos","Vista Flores"],4:["San Carlos","El Cordón del Plata"],5:["Tupungato","El Cordón del Plata"],6:["San Carlos","Vista Flores"]};
+function rutasHoy(){var d=new Date().getDay(),z=ZONAS_DIA[d];if(!z)return null;return z.concat(["Tunuyán"])}
+function hoyEf(){var h=rutasHoy();if(!h)return null;var m=misRutas().filter(function(r){return h.indexOf(r)>=0});return m.length?m:null}
+function hoyTxt(){var h=hoyEf();return h?h.map(function(r){return r==="El Cordón del Plata"?"El Cordón":r}).join(" + "):""}
+function rutaOk(c,rf){if(rf==="__hoy"){var h=hoyEf();return !h||h.indexOf(c.ruta)>=0}return !rf||(rf==="__none"?!c.ruta:c.ruta===rf)}
 function rutaOpts(sel0,sin,lista){return (sin?'<option value="">'+sin+'</option>':'')+(lista||RUTAS).map(function(r){return '<option value="'+esc(r)+'"'+(sel0===r?' selected':'')+'>'+esc(r)+'</option>'}).join("")}
 function listaHTML(rf,noq){
-  var t=noq?"":q.trim().toLowerCase();
+  var t=noq?"":q.trim().toLowerCase();if(t&&rf==="__hoy")rf="";
   var l=cliVis().filter(function(c){return !c.inh&&(!t||c.nombre.toLowerCase().indexOf(t)>=0)&&rutaOk(c,rf)}).sort(function(a,b){return cmpOrden(a,b,function(x,y){return x.nombre.localeCompare(y.nombre)})});
-  if(!l.length)return '<div class="empty">'+(cliVis().length?(rf?'No hay clientes en esta ruta':'No hay coincidencias'):(isJefe()||misRutas().length?'Todavía no hay clientes. Agregá el primero.':'Todavía no tenés rutas de clientes asignadas. Pedíselo al jefe.'))+'</div>';
+  if(!l.length)return '<div class="empty">'+(cliVis().length?(rf==='__hoy'?'No hay clientes cargados para las zonas de hoy. Elegí otra planilla arriba.':rf?'No hay clientes en esta ruta':'No hay coincidencias'):(isJefe()||misRutas().length?'Todavía no hay clientes. Agregá el primero.':'Todavía no tenés rutas de clientes asignadas. Pedíselo al jefe.'))+'</div>';
   var bk=borrAll();
   function fila(c){var s=saldoDe(c.id),at=atrasoDe(c.id),ih=!!c.inh;
     var sd=s>0?'<div style="text-align:right;margin-top:4px"><b style="color:'+(at?'var(--bad)':'var(--warn)')+'">'+esc(money.format(s))+'</b>'+(at?'<div class="k">atrasado</div>':'')+'</div>':'';
-    return '<div class="item tap'+(ih?' inh':(atendido(c)?' hecho':''))+'" data-act="open" data-id="'+esc(c.id)+'"><div><b>'+esc(c.nombre)+'</b><small>'+(rf?'':(c.ruta?esc(c.ruta)+' · ':''))+(ih?'No está comprando':'Última visita: '+esc(hace(c.ultima))+(atendido(c)?' · ✓ Atendido':''))+(ses&&bk[keyC(c.id)]?' · <b style="color:var(--acc)">✎ Sin finalizar</b>':'')+'</small></div><div style="text-align:right;display:flex;align-items:center;gap:10px">'+(ih?'':'<div>'+badge(c.estado)+sd+'</div>')+(ih&&s>0?'<div>'+sd+'</div>':'')+'<button class="ib '+(ih?'mas':'menos')+'" data-act="inhab" data-id="'+esc(c.id)+'" aria-label="'+(ih?'Habilitar':'Deshabilitar')+' cliente">'+(ih?'+':'\u2212')+'</button></div></div>'}
+    return '<div class="item tap'+(ih?' inh':(atendido(c)?' hecho':''))+'" data-act="open" data-id="'+esc(c.id)+'"><div><b>'+esc(c.nombre)+'</b><small>'+((rf&&rf!=="__hoy")?'':(c.ruta?esc(c.ruta)+' · ':''))+(ih?'No está comprando':'Última visita: '+esc(hace(c.ultima))+(atendido(c)?' · ✓ Atendido':''))+(ses&&bk[keyC(c.id)]?' · <b style="color:var(--acc)">✎ Sin finalizar</b>':'')+'</small></div><div style="text-align:right;display:flex;align-items:center;gap:10px">'+(ih?'':'<div>'+badge(c.estado)+sd+'</div>')+(ih&&s>0?'<div>'+sd+'</div>':'')+'<button class="ib '+(ih?'mas':'menos')+'" data-act="inhab" data-id="'+esc(c.id)+'" aria-label="'+(ih?'Habilitar':'Deshabilitar')+' cliente">'+(ih?'+':'\u2212')+'</button></div></div>'}
   var ac=l.filter(function(c){return !c.inh}),ina=l.filter(function(c){return c.inh});
   return ac.map(fila).join("");
 }
-function inhHTML(rf){var t=q.trim().toLowerCase();
+function inhHTML(rf){var t=q.trim().toLowerCase();if(t&&rf==="__hoy")rf="";
   var ina=cliVis().filter(function(c){return c.inh&&(!t||c.nombre.toLowerCase().indexOf(t)>=0)&&rutaOk(c,rf)}).sort(function(a,b){return a.nombre.localeCompare(b.nombre)});
   if(!ina.length)return "";
   var bk=borrAll();
   return '<div class="card"><h2>Inhabilitados ('+ina.length+')</h2><div class="note" style="margin:0 0 4px">No aparecen en Pedidos. Tocá + para volver a habilitarlos.</div>'+ina.map(function(c){var s=saldoDe(c.id);
-    return '<div class="item tap inh" data-act="open" data-id="'+esc(c.id)+'"><div><b>'+esc(c.nombre)+'</b><small>'+(rf?'':(c.ruta?esc(c.ruta)+' · ':''))+'No está comprando'+(s>0?' · saldo '+esc(money.format(s)):'')+(ses&&bk[keyC(c.id)]?' · <b style="color:var(--acc)">✎ Sin finalizar</b>':'')+'</small></div><button class="ib mas" data-act="inhab" data-id="'+esc(c.id)+'" aria-label="Habilitar cliente">+</button></div>'}).join("")+'</div>'}
+    return '<div class="item tap inh" data-act="open" data-id="'+esc(c.id)+'"><div><b>'+esc(c.nombre)+'</b><small>'+((rf&&rf!=="__hoy")?'':(c.ruta?esc(c.ruta)+' · ':''))+'No está comprando'+(s>0?' · saldo '+esc(money.format(s)):'')+(ses&&bk[keyC(c.id)]?' · <b style="color:var(--acc)">✎ Sin finalizar</b>':'')+'</small></div><button class="ib mas" data-act="inhab" data-id="'+esc(c.id)+'" aria-label="Habilitar cliente">+</button></div>'}).join("")+'</div>'}
 function borrCount(){if(!ses)return 0;var p="c:"+ses.nombre+":",n=0,o=borrAll();Object.keys(o).forEach(function(k){if(k.indexOf(p)===0&&byId("clientes",k.slice(p.length)))n++});return n}
 function vClientes(){
+  if(rutaFU!==ses.nombre){rutaFU=ses.nombre;rutaF=null}
+  if(rutaF===null)rutaF=isJefe()?"":"__hoy";
   var nb=borrCount();
-  return (nb?'<div class="card" style="border:2px solid var(--acc)"><b>✎ Tenés '+nb+(nb===1?' carga sin finalizar':' cargas sin finalizar')+'</b><div class="note">Están marcadas en la lista. Abrilas y tocá Finalizar.</div></div>':'')+'<div class="card"><input id="q" placeholder="Buscar cliente" value="'+esc(q)+'"><label>Ruta</label><select id="rfil"><option value="">'+(isJefe()?'Todas las rutas':'Todas mis rutas')+'</option>'+misRutas().map(function(r){return '<option value="'+esc(r)+'"'+(rutaF===r?' selected':'')+'>'+esc(r)+'</option>'}).join("")+(isJefe()?'<option value="__none"'+(rutaF==="__none"?' selected':'')+'>Sin ruta</option>':'')+'</select>'+(isJefe()||misRutas().length?'<button class="btn sm" style="margin-top:10px;width:100%" data-act="nuevo">+ Nuevo cliente</button>':'')+'<button class="x" style="display:block;margin:10px auto 0" data-act="cmenu">'+(cliMenu?"Menos opciones ▲":"Más opciones ▼")+'</button>'+((cliMenu&&(isJefe()||misRutas().length))?'<button class="btn sec sm" style="margin-top:8px;width:100%" data-act="masivo">Mensaje a varios por WhatsApp</button>'+(isJefe()?'<button class="btn sec sm" style="margin-top:8px;width:100%" data-act="importar">Importar clientes de la planilla</button>':''):'')+(impMsg?'<div class="note">'+esc(impMsg)+'</div>':'')+'</div><div class="card" id="lista">'+listaHTML(rutaF)+'</div><div id="lista2">'+inhHTML(rutaF)+'</div>';
+  return (nb?'<div class="card" style="border:2px solid var(--acc)"><b>✎ Tenés '+nb+(nb===1?' carga sin finalizar':' cargas sin finalizar')+'</b><div class="note">Están marcadas en la lista. Abrilas y tocá Finalizar.</div></div>':'')+'<div class="card"><input id="q" placeholder="Buscar cliente" value="'+esc(q)+'"><label>Planilla</label><select id="rfil">'+(hoyEf()?'<option value="__hoy"'+(rutaF==="__hoy"?' selected':'')+'>Hoy: '+esc(hoyTxt())+'</option>':'')+'<option value=""'+(rutaF===""?' selected':'')+'>'+(isJefe()?'Todas las rutas':'Todas mis rutas')+'</option>'+misRutas().map(function(r){return '<option value="'+esc(r)+'"'+(rutaF===r?' selected':'')+'>'+esc(r)+'</option>'}).join("")+(isJefe()?'<option value="__none"'+(rutaF==="__none"?' selected':'')+'>Sin ruta</option>':'')+'</select>'+(isJefe()||misRutas().length?'<button class="btn sm" style="margin-top:10px;width:100%" data-act="nuevo">+ Nuevo cliente</button>':'')+'<button class="x" style="display:block;margin:10px auto 0" data-act="cmenu">'+(cliMenu?"Menos opciones ▲":"Más opciones ▼")+'</button>'+((cliMenu&&(isJefe()||misRutas().length))?'<button class="btn sec sm" style="margin-top:8px;width:100%" data-act="masivo">Mensaje a varios por WhatsApp</button>'+(isJefe()?'<button class="btn sec sm" style="margin-top:8px;width:100%" data-act="importar">Importar clientes de la planilla</button>':''):'')+(impMsg?'<div class="note">'+esc(impMsg)+'</div>':'')+'</div><div class="card" id="lista">'+listaHTML(rutaF)+'</div><div id="lista2">'+inhHTML(rutaF)+'</div>';
 }
 function vNuevo(){
   var ult=nuevoLista.length?'<div class="note" style="color:var(--ok)">✓ Agregados ('+nuevoLista.length+'): '+nuevoLista.map(esc).join(", ")+'</div>':'';
@@ -467,7 +473,7 @@ function vCamara(){camInit();var d=camDoc();
     '<div class="note" style="margin-top:8px">Rieles 1 a 7 (filas). T = Toro.</div>'+head+rows+tot+
     '<div style="display:flex;align-items:center;gap:12px;margin-top:14px"><label style="margin:0;flex:1">Pollo Av</label><input id="cq_pollo" type="text" inputmode="numeric" maxlength="2" value="'+esc(camQ.pollo||"")+'" autocomplete="off" style="'+cel+';width:80px"></div>'+
     '<label>Motores encendidos</label><div class="seg">'+mot+'</div>'+
-    '<button class="btn" data-act="camsave">Guardar</button><button class="btn sec" data-act="camwa">Enviar por WhatsApp</button><div id="errc" class="note"></div></div>'}
+    '<button class="btn" data-act="camsave">Guardar</button><button class="btn sec" data-act="camwa">Enviar por WhatsApp</button>'+(confirmId==="camclr"?'<div class="note" style="color:var(--bad);margin-top:12px">Se borra todo lo cargado hoy en la cámara y los motores, para todo el equipo.</div><div class="row"><button class="btn" data-act="camclr">Sí, borrar todo</button><button class="btn sec" data-act="camno">No</button></div>':'<button class="btn sec" data-act="camclrask" style="color:var(--bad)">Borrar todo lo cargado</button>')+'<div id="errc" class="note"></div></div>'}
 /* ---------- jefe ---------- */
 function atencion(){
   return data.clientes.filter(function(c){var d=dias(c.ultima);return atrasoDe(c.id)||c.estado==="riesgo"||c.estado==="reclamo"||(d!==null&&d>=14)}).sort(function(a,b){var p={riesgo:0,reclamo:1,ok:2};return (p[a.estado||"ok"]-p[b.estado||"ok"])||((a.ultima||0)-(b.ultima||0))});
@@ -644,6 +650,13 @@ function vPollos(){
   var vsem=["media","p","e"].filter(function(k){return vac[k]}).map(function(k){return VL[k]+" "+fmtn(vac[k])}).join(" · ");
   return '<div class="card"><h2>🐔 Pollos de la semana: '+esc(fmtn(tot))+'</h2>'+(vsem?'<div class="note" style="margin-top:-6px">🥩 Semana: '+esc(vsem)+'</div>':'')+'<div class="note">Lunes a sábado de la semana que estás mirando. Tocá un día para ver sus pedidos abajo.</div>'+rows+'</div>';
 }
+function vMercDia(){
+  var tot={media:0,p:0,e:0,pollos:0},porR={},n=0,VL={media:"½",p:"P",e:"E",pollos:"Pollos"};
+  data.pedidos.forEach(function(p){if(p.fecha!==pedFecha)return;var c=byId("cmin",p.clienteId);if(!c)return;n++;var rt=c.ruta||"Sin ruta";porR[rt]=porR[rt]||{media:0,p:0,e:0,pollos:0};
+    Object.keys(tot).forEach(function(k){var z=(p.q&&p.q[k])||0;if(z){tot[k]=r2(tot[k]+z);porR[rt][k]=r2(porR[rt][k]+z)}})});
+  var txt=function(o){var a=Object.keys(VL).filter(function(k){return o[k]}).map(function(k){return VL[k]+" "+fmtn(o[k])});return a.join(" · ")};
+  var lbl=new Date(pedFecha+"T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"numeric"});
+  return '<div class="card"><h2>Mercadería del día · '+esc(lbl)+'</h2>'+(n?'<div class="big" style="font-size:20px">'+(esc(txt(tot))||'Sin cantidades cargadas')+'</div><div class="note">'+n+' pedidos cargados</div>'+Object.keys(porR).sort().map(function(r){return '<div class="item"><div>'+esc(r)+'</div><b>'+(esc(txt(porR[r]))||"·")+'</b></div>'}).join(""):'<div class="empty">Todavía no hay pedidos para este día</div>')+'</div>'}
 function normN(t){return String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim()}
 function parseMonto(t){
   var x=String(t).trim(),neg=/^\(.*\)$/.test(x)||/^-/.test(x)||/-$/.test(x);
@@ -654,34 +667,59 @@ function parseMonto(t){
   else if(p>=0){x=/^\d{1,3}(\.\d{3})+$/.test(x)?x.replace(/\./g,""):x}
   var n=parseFloat(x);if(isNaN(n))return null;return r2(neg?-n:n)}
 function parseSaldos(txt){
-  var out=[],bad=[];
-  String(txt||"").split(/\r?\n/).forEach(function(ln){
-    ln=ln.trim();if(!ln)return;
-    var nom="",mon=null;
-    if(/\t|;/.test(ln)){var f=ln.split(/\t|;/).map(function(z){return z.trim()}).filter(function(z){return z!==""});
-      if(f.length>=2){mon=parseMonto(f[f.length-1]);nom=f.slice(0,f.length-1).join(" ")}}
-    else{var m=ln.match(/^(.*?)[\s,]+(\(?-?\$?\s*\d[\d.,]*\)?-?)\s*$/);if(m){nom=m[1];mon=parseMonto(m[2])}}
-    if(nom&&mon!==null)out.push({nombre:nom.replace(/^"|"$/g,"").trim(),monto:mon});
-    else if(!/saldo|cliente|nombre/i.test(ln))bad.push(ln)});
+  var out=[],bad=[],pend=null;
+  var AMT=/^-?\s*\$?\s*-?\s*\d[\d.,]*$/,DEU=/^(.*?)\s*(-?\d+(?:,\d+)?)\s+(-?\s*\$\s*-?\s*\d[\d.,]*)\s*$/;
+  var FOOT=/estado cuentas|^fecha\b|^cliente\s+saldo|saldo semana|recaudado|saldo a cobrar/i;
+  function push(nom,sal,deu){nom=String(nom).replace(/^"|"$/g,"").replace(/\s+/g," ").trim();if(nom&&sal!==null&&deu!==null)out.push({nombre:nom,saldo:sal,deuda:deu})}
+  function cierra(){if(!pend||pend==="__foot"){pend=null;return}var ln=pend;pend=null;
+    var m=ln.match(/^(.*?)\s*(-?\d+(?:,\d+)?)$/);
+    if(m&&m[1]&&isNaN(parseFloat(m[1].slice(-1)))===true&&parseMonto(m[2])!==null){push(m[1],parseMonto(m[2]),0);return}
+    bad.push(ln)}
+  String(txt||"").split(/\r?\n/).forEach(function(raw){
+    var ln=raw.trim();if(!ln)return;
+    if(/\t|;/.test(ln)){cierra();
+      var f=ln.split(/\t|;/).map(function(z){return z.trim()});while(f.length&&f[f.length-1]==="")f.pop();
+      if(f.length>=3){var s1=f[1]===""?0:parseMonto(f[1]),d1=f[2]===""?0:parseMonto(f[2]);if(f[0]&&s1!==null&&d1!==null)push(f[0],s1,d1);else if(!/saldo|cliente|nombre|deuda/i.test(ln))bad.push(ln)}
+      else if(f.length===2){var m1=parseMonto(f[1]);if(f[0]&&m1!==null)push(f[0],m1,m1);else if(!/saldo|cliente|nombre|deuda/i.test(ln))bad.push(ln)}
+      return}
+    if(FOOT.test(ln)){cierra();pend="__foot";return}
+    if(pend==="__foot"){pend=null;if(AMT.test(ln))return}
+    if(ln.length<3&&!/\d/.test(ln))return;
+    if(/^-?\s*\$\s*-?\s*\d[\d.,]*$/.test(ln)){if(pend){var dv=parseMonto(ln);var mm=pend.match(/^(.*?)\s*(-?\d+(?:,\d+)?)$/);pend=null;if(mm&&mm[1]&&dv!==null&&parseMonto(mm[2])!==null){push(mm[1],parseMonto(mm[2]),dv);return}}
+      bad.push(ln);return}
+    cierra();
+    var m2=ln.match(DEU);
+    if(m2&&m2[1]){var sv=parseMonto(m2[2]),dd=parseMonto(m2[3]);if(sv!==null&&dd!==null){push(m2[1],sv,dd);return}}
+    var m3=ln.match(/^(.*?)\s*(-?\s*\$\s*-?\s*\d[\d.,]*)$/);
+    if(m3&&m3[1]&&parseMonto(m3[2])!==null&&!/\d$/.test(m3[1].trim())){push(m3[1],0,parseMonto(m3[2]));return}
+    if(/\d$/.test(ln)&&/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(ln)){pend=ln;return}
+    if(!/^\W*(saldo|cliente|nombre|deuda)\b/i.test(ln))bad.push(ln)});
+  cierra();
   return {filas:out,ilegibles:bad}}
+function admBuscar(mapa,nom){
+  var ks=[normN(nom)],pi=nom.indexOf("(");if(pi>0)ks.push(normN(nom.slice(0,pi)));
+  var mi=nom.match(/\(([^)]*)\)/);if(mi)ks.push(normN(mi[1]));
+  var sl=nom.indexOf("//");if(sl>=0){ks.push(normN(nom.slice(0,sl)));ks.push(normN(nom.slice(sl+2)))}
+  for(var i=0;i<ks.length;i++){if(ks[i]&&mapa[ks[i]])return mapa[ks[i]]}
+  return null}
 function admPreview(){
   var ta=$("impTxt");if(ta)admTxt=ta.value;
   var P=parseSaldos(admTxt),mapa={};
   data.clientes.forEach(function(c){var k=normN(c.nombre);(mapa[k]=mapa[k]||[]).push(c)});
   var ok=[],noenc=[],amb=[],visto={},igual=0;
   P.filas.forEach(function(f){
-    var k=normN(f.nombre),l=mapa[k];
+    var l=admBuscar(mapa,f.nombre);
     if(!l){noenc.push(f.nombre);return}
     if(l.length>1){amb.push(f.nombre);return}
     var c=l[0];if(visto[c.id]){amb.push(f.nombre+" (repetido en la planilla)");return}visto[c.id]=1;
-    var act=saldoDe(c.id);if(r2(act-f.monto)===0){igual++;return}
-    ok.push({c:c,actual:act,nuevo:f.monto})});
+    var act=saldoDe(c.id),ac=aCancelarDe(c.id);if(r2(act-f.saldo)===0&&r2(ac-f.deuda)===0){igual++;return}
+    ok.push({c:c,actual:act,nuevo:f.saldo,acA:ac,acN:f.deuda})});
   admPrev={ok:ok,noenc:noenc,amb:amb,igual:igual,ilegibles:P.ilegibles,total:P.filas.length};admMsg="";render()}
 function admApply(){
   if(!admPrev||!admPrev.ok.length)return;
   var lote=Date.now(),n=0,fecha=new Date().toLocaleDateString("es-AR");
   admPrev.ok.forEach(function(x){
-    put("movs",{id:uid(),ruta:x.c.ruta||"",clienteId:x.c.id,clienteNombre:x.c.nombre,tipo:"saldo",origen:"planilla",lote:lote,entrega:0,resta:x.nuevo,acancelar:x.nuevo,delta:r2(x.nuevo-x.actual),nota:"Planilla "+fecha,autor:ses.nombre,ts:lote+n});n++});
+    put("movs",{id:uid(),ruta:x.c.ruta||"",clienteId:x.c.id,clienteNombre:x.c.nombre,tipo:"saldo",origen:"planilla",lote:lote,entrega:0,resta:x.acN,acancelar:x.acN,delta:r2(x.nuevo-x.actual),nota:"Planilla "+fecha,autor:ses.nombre,ts:lote+n});n++});
   logAct("Importó saldos de planilla",n+" clientes");
   admMsg="✓ Se actualizaron "+n+" saldos.";admPrev=null;admTxt="";render()}
 function aCancelarDe(cid){
@@ -696,26 +734,26 @@ function admUndo(){
 function admListaHTML(){
   var t=normN(admq),l=[];
   data.clientes.forEach(function(c){var a=aCancelarDe(c.id),tt=saldoDe(c.id);
-    if(t?normN(c.nombre).indexOf(t)>=0:(a>0||tt>0))l.push({c:c,a:a,t:tt})});
+    if(!t||normN(c.nombre).indexOf(t)>=0)l.push({c:c,a:a,t:tt})});
   l.sort(function(x,y){return y.a-x.a||y.t-x.t||x.c.nombre.localeCompare(y.c.nombre)});
-  if(!l.length)return '<div class="empty">'+(t?'No hay coincidencias':'Sin saldos cargados todavía')+'</div>';
-  return l.slice(0,80).map(function(x){return '<div class="item tap" data-act="admed" data-id="'+esc(x.c.id)+'"><div><b>'+esc(x.c.nombre)+'</b><small>'+esc(x.c.ruta||"Sin ruta")+(r2(x.t)!==r2(x.a)?' · deuda total '+esc(money.format(x.t)):'')+'</small></div><b>'+esc(money.format(x.a))+'</b></div>'}).join("")+(l.length>80?'<div class="note">Mostrando 80 de '+l.length+'. Buscá por nombre para ver el resto.</div>':'')}
+  if(!l.length)return '<div class="empty">'+(t?'No hay coincidencias':'Todavía no hay clientes cargados')+'</div>';
+  return l.slice(0,400).map(function(x){return '<div class="item tap" data-act="admed" data-id="'+esc(x.c.id)+'"><div><b>'+esc(x.c.nombre)+'</b><small>'+esc(x.c.ruta||"Sin ruta")+(r2(x.t)!==r2(x.a)?' · deuda total '+esc(money.format(x.t)):'')+'</small></div><div style="text-align:right"><b style="color:'+(x.a<0?'var(--ok)':'inherit')+'">'+esc(money.format(x.a))+'</b>'+(x.a<0?'<div class="k">a favor</div>':'')+'</div></div>'}).join("")+(l.length>400?'<div class="note">Mostrando 400 de '+l.length+'. Buscá por nombre para ver el resto.</div>':'')}
 function vAdmSaldos(){
   var tot=0,deben=0,porR={};
   data.clientes.forEach(function(c){var a=aCancelarDe(c.id);if(a>0){tot+=a;deben++;var k=c.ruta||"Sin ruta";porR[k]=(porR[k]||0)+a}});
   var res='<div class="card"><div class="k">Saldo a cancelar (total)</div><div class="big">'+esc(money.format(r2(tot)))+'</div><div class="note">'+deben+' clientes con saldo a cancelar. Es el saldo anterior menos lo que fueron entregando.</div>'+Object.keys(porR).sort().map(function(k){return '<div class="item"><div>'+esc(k)+'</div><b>'+esc(money.format(r2(porR[k])))+'</b></div>'}).join("")+'</div>';
   var ec=admEd?byId("clientes",admEd):null;
-  var edit=ec?'<div class="card"><h2>Corregir saldo: '+esc(ec.nombre)+'</h2><div class="note">Saldo actual: '+esc(money.format(saldoDe(ec.id)))+'. Escribí el nuevo saldo a cancelar.</div><input id="admnv" type="text" inputmode="decimal" placeholder="Nuevo saldo (0 si queda cancelado)" autocomplete="off"><div class="row" style="margin-top:8px"><button class="btn" data-act="admsaldo">Guardar saldo</button><button class="btn sec" data-act="admed" data-id="'+esc(ec.id)+'">Cancelar</button></div><div id="errs" class="note"></div></div>':'';
-  var det='<div class="card"><h2>Por cliente</h2><input id="admq" placeholder="Buscar cliente para ver o corregir su saldo" value="'+esc(admq)+'" autocomplete="off"><div id="admlista">'+admListaHTML()+'</div></div>';
+  var edit=ec?'<div class="card"><h2>Corregir saldo: '+esc(ec.nombre)+'</h2><div class="note">Saldo actual: '+esc(money.format(saldoDe(ec.id)))+'. Escribí el nuevo saldo a cancelar.</div><input id="admnv" type="text" inputmode="text" placeholder="Nuevo saldo (puede ser negativo, 0 si queda cancelado)" autocomplete="off"><div class="row" style="margin-top:8px"><button class="btn" data-act="admsaldo">Guardar saldo</button><button class="btn sec" data-act="admed" data-id="'+esc(ec.id)+'">Cancelar</button></div><div id="errs" class="note"></div></div>':'';
+  var det='<div class="card"><h2>Por cliente</h2><input id="admq" placeholder="Todos los clientes · buscá o tocá uno para corregir su saldo" value="'+esc(admq)+'" autocomplete="off"><div id="admlista">'+admListaHTML()+'</div></div>';
   var ul=admUltLote(),cuantos=ul?data.movs.filter(function(m){return m.origen==="planilla"&&m.lote===ul&&m.autor===ses.nombre}).length:0;
-  var imp='<div class="card"><h2>Cargar saldos de la semana</h2><div class="note">Copiá de tu planilla las dos columnas (cliente y saldo) y pegalas acá, o subí un archivo CSV. Saldo positivo = el cliente debe. Antes de guardar te muestro qué va a cambiar.</div>'+
-    '<textarea id="impTxt" rows="7" placeholder="Hernández&#9;12500&#10;Paz&#9;0&#10;Pini&#9;8300">'+esc(admTxt)+'</textarea>'+
+  var imp='<div class="card"><h2>Cargar saldos de la semana</h2><div class="note">Pegá acá el listado de la oficina (cliente, saldo y deuda). Sirve el texto copiado del PDF o de Excel, o un CSV. La deuda es el saldo a cancelar y puede ser negativa (a favor del cliente). Antes de guardar te muestro qué va a cambiar.</div>'+
+    '<textarea id="impTxt" rows="7" placeholder="PAZ MARIA 2530780 -$ 1.491.540,00&#10;PINI 8300 $ 8.300,00">'+esc(admTxt)+'</textarea>'+
     '<div class="row" style="margin-top:8px"><button class="btn" data-act="admprev">Ver cambios</button><label class="btn sec" style="text-align:center;margin:0">Subir CSV<input id="impFile" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" style="display:none"></label></div>'+
     (admMsg?'<div class="note" style="color:var(--acc)">'+esc(admMsg)+'</div>':'')+'</div>';
   var pv="";
   if(admPrev){var P=admPrev;
     pv='<div class="card"><h2>Vista previa</h2><div class="note">'+P.total+' filas leídas · '+P.ok.length+' cambian · '+P.igual+' ya estaban igual</div>'+
-      (P.ok.length?P.ok.map(function(x){var d=r2(x.nuevo-x.actual);return '<div class="item"><div><b>'+esc(x.c.nombre)+'</b><small>'+esc(x.c.ruta||"Sin ruta")+' · '+esc(money.format(x.actual))+' → '+esc(money.format(x.nuevo))+'</small></div><b>'+(d>0?'+':'')+esc(money.format(d))+'</b></div>'}).join(""):'<div class="empty">No hay saldos para cambiar</div>')+
+      (P.ok.length?P.ok.map(function(x){return '<div class="item"><div><b>'+esc(x.c.nombre)+'</b><small>'+esc(x.c.ruta||"Sin ruta")+' · saldo '+esc(money.format(x.actual))+' → '+esc(money.format(x.nuevo))+'</small><small>a cancelar '+esc(money.format(x.acA))+' → <b>'+esc(money.format(x.acN))+'</b>'+(x.acN<0?' (a favor)':'')+'</small></div></div>'}).join(""):'<div class="empty">No hay saldos para cambiar</div>')+
       (P.noenc.length?'<div class="note" style="color:var(--bad);margin-top:10px">No encontré estos nombres en la app (no se tocan). Revisá cómo están escritos: '+esc(P.noenc.join(", "))+'</div>':'')+
       (P.amb.length?'<div class="note" style="color:var(--bad)">Nombres repetidos o ambiguos (no se tocan): '+esc(P.amb.join(", "))+'</div>':'')+
       (P.ilegibles.length?'<div class="note" style="color:var(--bad)">Líneas que no pude leer: '+esc(P.ilegibles.slice(0,5).join(" | "))+(P.ilegibles.length>5?"…":"")+'</div>':'')+
@@ -732,7 +770,7 @@ function render(){saveWa();
   nav.innerHTML=ts.map(function(t){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'"><span class="ico">'+(NAVICO[t[0]]||t[2]||"")+'</span>'+t[1]+'</button>'}).join("");
   var v;
   if(verNotif)v=vNotif();else if(sel)v=vDetalle();else if(nuevo)v=vNuevo();else if(masivo&&tab==="clientes")v=vMasivo();
-  else if(tab==="pedidos")v=(ses.rol==="rep"&&!pedSel?vAvisosRep():"")+(isAdm()&&!pedSel?vPollos():"")+vPedidos();else if(tab==="admsaldos"&&isAdm())v=vAdmSaldos();else if(tab==="camara")v=vCamara();else if(tab==="saldos")v=vSaldos();else if(tab==="panel")v=vPanel();else if(tab==="tareas")v=vTareas();else if(tab==="equipo"&&isJefe())v=vEquipo();else v=(ses.rol==="rep"&&tab==="clientes"?vAvisosRep():"")+vClientes();
+  else if(tab==="pedidos")v=(ses.rol==="rep"&&!pedSel?vAvisosRep():"")+(isAdm()&&!pedSel?vMercDia():"")+vPedidos();else if(tab==="admsaldos"&&isAdm())v=vAdmSaldos();else if(tab==="camara")v=vCamara();else if(tab==="saldos")v=vSaldos();else if(tab==="panel")v=vPanel();else if(tab==="tareas")v=vTareas();else if(tab==="equipo"&&isJefe())v=vEquipo();else v=(ses.rol==="rep"&&tab==="clientes"?vAvisosRep():"")+vClientes();
   var oc=app.querySelector(".chips"),sl=oc?oc.scrollLeft:null;
   var bl=$("bell"),nn=notifsMias().filter(function(n){return !nLeidas()[n.id]}).length;bl.style.display="";bl.textContent="🔔"+(nn?" "+nn:"");
   app.dataset.v=sel?"clientes":nuevo||masivo?"clientes":tab;
@@ -867,6 +905,9 @@ document.addEventListener("click",function(ev){
     var cid=isAdm()?admEd:sel,cc=byId("clientes",cid),inp=$("admnv");if(!cc||!inp)return;
     if(inp.value.trim()===""){var em=$("errs");if(em)em.textContent="Escribí el nuevo saldo (0 si queda cancelado).";return}
     setSaldo(cc,num0(inp.value));admEd="";admMsg="✓ Saldo de "+cc.nombre+" actualizado.";render()}
+  else if(a==="camclrask"){camLeer();confirmId="camclr";render()}
+  else if(a==="camno"){confirmId=null;render()}
+  else if(a==="camclr"){camQ={};camMot=[];put("camara",{id:hoyStr(),fecha:hoyStr(),q:{},motores:[],autor:ses.nombre,ts:Date.now()});logAct("Borró cámara","");borrSet("k:"+ses.nombre+":"+hoyStr(),null);confirmId=null;render()}
   else if(a==="cmot"){saveDrafts();var ix=camMot.indexOf(v);if(ix>=0)camMot.splice(ix,1);else camMot.push(v);camBorr();render()}
   else if(a==="camsave"){camLeer();camGuardar();var ec=$("errc");if(ec)ec.textContent="✓ Guardado.";render()}
   else if(a==="camwa"){camLeer();camGuardar();window.open("https://wa.me/?text="+encodeURIComponent(camMsg()),"_blank")}
@@ -933,7 +974,7 @@ document.addEventListener("input",function(ev){
     var rs=$("mres"),eg;
     if(movMet==="ambos"){eg=num0($("mefe").value)+num0($("mtra").value);var me=$("ment");if(me)me.value=fmt(eg)}else eg=num0($("ment").value);
     if(rs){var rv=r2(parseFloat(rs.dataset.base)-eg);rs.textContent=money.format(rv);var mw=$("mwarn");if(mw)mw.textContent=rv<0?"⚠️ La entrega supera el saldo: el cliente queda a favor por "+money.format(-rv)+".":""}}
-  if(id0==="admnv")ev.target.value=fmtStr(ev.target.value);
+  if(id0==="admnv"){var vn=ev.target.value,ng=/^\s*-/.test(vn);ev.target.value=(ng?"-":"")+fmtStr(vn.replace(/-/g,""))}
   if(/^cq_/.test(id0)){var dv=camDig(ev.target.value);ev.target.value=dv;camQ[id0.slice(3)]=dv;camBorr();camTotUpd()}
   if(id0==="admq"){admq=ev.target.value;var al=$("admlista");if(al)al.innerHTML=admListaHTML()}
   if(sel&&!editId&&(id0==="ment"||id0==="mefe"||id0==="mtra"||id0==="nota"||id0==="mnt"))saveBorrCli();
