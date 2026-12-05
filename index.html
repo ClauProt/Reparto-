@@ -800,9 +800,21 @@ function vAdmSaldos(){
   return res+edit+imp+pv+und+det}
 var NAVICO={clientes:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.7.2 4.5 2.4 4.5 5.3"/></svg>',pedidos:'<svg viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>',camara:'<svg viewBox="0 0 24 24"><path d="M12 2v20M4.2 6.5l15.6 11M19.8 6.5 4.2 17.5"/><path d="M9.5 3.8 12 6l2.5-2.2M9.5 20.2 12 18l2.5 2.2"/></svg>',admsaldos:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.8 8.8c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2s1 1.7 2.8 2.1c1.8.4 2.8.9 2.8 2.1s-1.2 2-2.8 2c-1.3 0-2.4-.6-2.9-1.5M12 5.8v1.6M12 16.6v1.6"/></svg>',equipo:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>',panel:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',tareas:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>'};
 function tabsFor(){if(isAdm())return [["pedidos","Pedidos","📦"],["admsaldos","Saldos","💰"],["camara","Cámara","❄️"]];return ses.rol==="jefe"?[["equipo","Equipo","👷"],["panel","Panel","📊"],["pedidos","Pedidos","📦"],["tareas","Mensajes","📢"],["clientes","Clientes","👥"],["camara","Cámara","❄️"]]:[["clientes","Clientes","👥"],["pedidos","Pedidos","📦"],["camara","Cámara","❄️"]]}
+var AUC=null,suenaEntrar=false,nnPrev;
+function audioOn(){try{if(!AUC){var AC=window.AudioContext||window.webkitAudioContext;if(AC)AUC=new AC()}if(AUC&&AUC.state==="suspended")AUC.resume()}catch(e){}}
+["pointerdown","touchstart","keydown"].forEach(function(ev){document.addEventListener(ev,audioOn,{passive:true})});
+function sonido(tipo){
+  try{if(localStorage.getItem("reparto_snd")==="0")return}catch(e){}
+  audioOn();if(!AUC||AUC.state!=="running")return;
+  var N=tipo==="entrar"?[[523.25,0,.16],[659.25,.13,.16],[783.99,.26,.16],[1046.5,.40,.34]]:[[880,0,.14],[659.25,.15,.22]];
+  var t0=AUC.currentTime+.02;
+  N.forEach(function(n){var o=AUC.createOscillator(),g=AUC.createGain();o.type="triangle";o.frequency.value=n[0];
+    g.gain.setValueAtTime(0.0001,t0+n[1]);g.gain.exponentialRampToValueAtTime(.16,t0+n[1]+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+n[1]+n[2]+.12);
+    o.connect(g);g.connect(AUC.destination);o.start(t0+n[1]);o.stop(t0+n[1]+n[2]+.15)})}
 function render(){saveWa();
   var app=$("app"),nav=$("nav"),out=$("out");
   if(!ses||ses.cambiar){nav.innerHTML="";out.style.display=ses?"":"none";$("bell").style.display="none";$("ttl").textContent="🥩 Reparto";app.innerHTML=vLogin();return}
+  if(suenaEntrar){suenaEntrar=false;sonido("entrar")}
   out.style.display="";$("ttl").textContent=ses.rol==="jefe"?"👔 Jefe":(isAdm()?"🧾 ":"🚚 ")+ses.nombre;
   var ts=tabsFor();if(!tab||!ts.some(function(t){return t[0]===tab}))tab=ts[0][0];
   nav.innerHTML=ts.map(function(t){return '<button data-act="tab" data-v="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'"><span class="ico">'+(NAVICO[t[0]]||t[2]||"")+'</span>'+t[1]+'</button>'}).join("");
@@ -810,7 +822,7 @@ function render(){saveWa();
   if(verNotif)v=vNotif();else if(sel)v=vDetalle();else if(nuevo)v=vNuevo();else if(masivo&&tab==="clientes")v=vMasivo();
   else if(tab==="pedidos")v=(ses.rol==="rep"&&!pedSel?vAvisosRep():"")+(isAdm()&&!pedSel?vMercDia():"")+vPedidos();else if(tab==="admsaldos"&&isAdm())v=vAdmSaldos();else if(tab==="camara")v=vCamara();else if(tab==="saldos")v=vSaldos();else if(tab==="panel")v=vPanel();else if(tab==="tareas")v=vTareas();else if(tab==="equipo"&&isJefe())v=vEquipo();else v=(ses.rol==="rep"&&tab==="clientes"?vAvisosRep():"")+vClientes();
   var oc=app.querySelector(".chips"),sl=oc?oc.scrollLeft:null;
-  var bl=$("bell"),nn=notifsMias().filter(function(n){return !nLeidas()[n.id]}).length;bl.style.display="";bl.textContent="🔔"+(nn?" "+nn:"");
+  var bl=$("bell"),nn=notifsMias().filter(function(n){return !nLeidas()[n.id]}).length;bl.style.display="";bl.textContent="🔔"+(nn?" "+nn:"");if(nnPrev!==undefined&&nn>nnPrev)sonido("aviso");nnPrev=nn;
   app.dataset.v=sel?"clientes":nuevo||masivo?"clientes":tab;
   app.innerHTML=v;
   var nc=app.querySelector(".chips");
@@ -828,18 +840,18 @@ document.addEventListener("click",function(ev){
   else if(a==="modoAdm"){loginMode="adm";render()}
   else if(a==="modoJefe"){loginMode="jefe";render()}
   else if(a==="volver"){if(ses&&ses.cambiar){doSignOut();return}editId=null;if(!ses)loginMode=null;sel=null;nuevo=false;draftEstado=null;draftNota="";render()}
-  else if(a==="entrarRep"){
+  else if(a==="entrarRep"){suenaEntrar=true;
     var n=$("nom")?$("nom").value:"";if(!n){$("err").textContent="Elegí tu nombre.";return}
     var pv=$("pin").value.trim();if(!/^\d{4}$/.test(pv)){$("err").textContent="Poné tu clave de 4 números.";return}
     var dd=dirList.filter(function(e){return e.nombre===n})[0];if(!dd||!FB)return;
     $("err").textContent="Entrando…";
     FB.Au.signInWithEmailAndPassword(FB.auth,dd.email,padPin(pv)).catch(function(){var e1=$("err");if(e1)e1.textContent="Clave incorrecta."})}
   else if(a==="jefecrear"){loginMode="crearJefe";render()}
-  else if(a==="entrarJefe"){
+  else if(a==="entrarJefe"){suenaEntrar=true;
     var pj=$("pin").value.trim();if(!/^\d{4}$/.test(pj)){$("err").textContent="Poné tu clave de 4 números.";return}
     if(!FB)return;$("err").textContent="Entrando…";
     FB.Au.signInWithEmailAndPassword(FB.auth,JEFE_EMAIL,padPin(pj)).catch(function(){var e1=$("err");if(e1)e1.textContent="Clave incorrecta. Si es la primera vez, tocá «crear cuenta de jefe»."})}
-  else if(a==="crearpin"){
+  else if(a==="crearpin"){suenaEntrar=true;
     var p1=$("pin1").value.trim(),p2=$("pin2").value.trim();
     if(!/^\d{4}$/.test(p1)){$("err").textContent="Tienen que ser 4 números.";return}
     if(p1!==p2){$("err").textContent="Las dos claves no coinciden.";return}
