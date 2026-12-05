@@ -148,7 +148,7 @@ var PROD=[["media","½"],["p","P"],["e","E"],["pollos","Pollos"],["moler","P/Mol
 function nextDelivery(){var d=new Date();d.setDate(d.getDate()+1);if(d.getDay()===0)d.setDate(d.getDate()+1);return d.toLocaleDateString("sv-SE")}
 function defaultPedFecha(){var n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate());if(n.getHours()>=15)d.setDate(d.getDate()+1);if(d.getDay()===0)d.setDate(d.getDate()+1);return d.toLocaleDateString("sv-SE")}
 var pedFecha=defaultPedFecha(), pedManual=false, pedRuta="", pedSel=null, impMsg="", draftWa="", draftPlNom="", masivo=false, waSent={}, masRuta="", masMsg="", nuevaRuta=null, nuevoLista=[], fTab="cuenta", cliMenu=false;
-var IMPORT=[["El Cordón del Plata",["Daniel (FURNO)","franci centro","Edwin","Wilber","Gaspar","Gustavo Torres","Amaya","Flores","Fabián Cruz","Franci","Bonilla","Alex López","Griselda","Roque UNO","Roque DOS","Roque TRES","Roque CUATRO","Raúl Sullca","maira Torres","María Achú","Agustín cano","Roberto","Niliaria","Nahuel","Juan coro","Ramiro","Abdon cruce","Facundo Adi","Rebeco"]],["Tupungato",["Hernández","Paz","Pini","Rabiti","Cristian","Negro Miranda","Soto","Nene","Ale Cruz","Jorge Sagredo","Martínez","Sánchez","Mamaní","Churquina","Catalina","Coro","Cintia","Juanjo","Nacho"]]];
+var IMPORT=[["El Cordón del Plata",["Daniel (FURNO)","franci centro","Edwin","Wilber","Gaspar","Gustavo Torres","Amaya","Flores","Fabián Cruz","Franci","Bonilla","Alex López","Griselda","Roque UNO","Roque DOS","Roque TRES","Roque CUATRO","Raúl Sullca","maira Torres","María Achú","Agustín cano","Roberto","Niliaria","Nahuel","Juan coro","Ramiro","Abdon cruce","Facundo Adi","Rebeco"]],["Tupungato",["Hernández","Paz","Pini","Rabiti","Cristian","Negro Miranda","Soto","Nene","Ale Cruz","Jorge Sagredo","Martínez","Sánchez","Mamaní","Churquina","Catalina","Coro","Cintia","Juanjo","Nacho"]],["Tunuyán", ["Miguel Comas", "Cheny", "Raul Pérez", "Sandra Moyano", "Andia Miguel Angel", "Marcela Montaño", "Mariano", "Luis Sanchez", "Gamboa (Edu-GA S.A.)", "Galdame", "Ernesto Carrizo", "Caly Guerra", "D'Paso (Romina Di Pietro)", "Ortubia Miguel", "Palacio", "La Vaquita", "Rizzo", "Rojas Cóndores", "Walter Martinez", "Pato Quiroga", "cervilla", "Dani FURNO", "Balmaceda", "Matias Valdez", "Carina Pio X", "Ale Fernandez", "Chelo Olmedo", "Suñiga"]],["Vista Flores", ["Oscar Llanos", "Estela", "Marcelo Peñaloza", "Sullca", "Sus Amigos (Autoservicio Sus Amigos)", "Timoteo (Cruz Paco)", "Rojas Maria Jose", "Carnes Pao", "Silva", "Reina Inclán", "Yanet Timoteo", "Mauricio Balcar", "Sulma", "Roger"]],["San Carlos", ["Alvarez (Alvarez Claudia)", "Rodriguez Andrés", "Laura Coraite", "Luciano Fontana", "Walter (Cinco Yelma Walter)", "Llanos", "Espejo", "Navarro", "Jere", "Beto (Abdón, Mario Alberto)", "Tuliz", "Barrionuevo Marcelo", "Willy", "Pepe Ramirez", "Daniel Gonzalez", "Tejeda Juan Manuel", "Dellagaspera Matias", "Avaló", "Vicente Carrera", "Negro Barcudi", "Jose Maria"]]];
 var COLS=["clientes","notas","tareas","equipo","movs","pedidos","plantillas","notifs","actividad","cmin","camara"];
 var data={clientes:[],notas:[],tareas:[],equipo:[],movs:[],pedidos:[],plantillas:[],notifs:[],actividad:[],cmin:[],camara:[]}, cols={}, ses=null;
 var eqOpen="",eqHist=false,verNotif=false, nlSnap={}, tab="", sel=null, q="", draftEstado=null, draftNota="", loginMode=null, confirmId=null, editId=null, nuevo=false, movTipo="saldo", movMet="efectivo", draftMonto="", draftMNota="", draftTotal="", draftEnt="", draftCompra="", draftEnt2="", draftEfe="", draftTra="";
@@ -722,24 +722,36 @@ function parseSaldos(txt){
     if(!/^\W*(saldo|cliente|nombre|deuda)\b/i.test(ln))bad.push(ln)});
   cierra();
   return {filas:out,ilegibles:bad}}
+var ADM_ALIAS={"cruz abdon":"abdon cruce","maria archu":"maria achu","sullca raul tupungato":"raul sullca","nahuel cordon del plata":"nahuel"};
 function admBuscar(mapa,nom){
-  var ks=[normN(nom)],pi=nom.indexOf("(");if(pi>0)ks.push(normN(nom.slice(0,pi)));
+  var ks=[normN(nom)];if(ADM_ALIAS[ks[0]])ks.unshift(ADM_ALIAS[ks[0]]);var ks0=ks[0],pi=nom.indexOf("(");if(pi>0)ks.push(normN(nom.slice(0,pi)));
   var mi=nom.match(/\(([^)]*)\)/);if(mi)ks.push(normN(mi[1]));
   var sl=nom.indexOf("//");if(sl>=0){ks.push(normN(nom.slice(0,sl)));ks.push(normN(nom.slice(sl+2)))}
   for(var i=0;i<ks.length;i++){if(ks[i]&&mapa[ks[i]])return mapa[ks[i]]}
   return null}
+function admToks(t){return normN(t).split(" ").filter(function(x){return x.length>=3})}
 function admPreview(){
   var ta=$("impTxt");if(ta)admTxt=ta.value;
   var P=parseSaldos(admTxt),mapa={};
   data.clientes.forEach(function(c){var k=normN(c.nombre);(mapa[k]=mapa[k]||[]).push(c)});
-  var ok=[],noenc=[],amb=[],visto={},igual=0;
+  var ok=[],noenc=[],amb=[],visto={},igual=0,asig={},pend=[];
+  // 1ª pasada: nombre igual (o igual sin paréntesis)
   P.filas.forEach(function(f){
     var l=admBuscar(mapa,f.nombre);
-    if(!l){noenc.push(f.nombre);return}
+    if(!l){pend.push(f);return}
     if(l.length>1){amb.push(f.nombre);return}
-    var c=l[0];if(visto[c.id]){amb.push(f.nombre+" (repetido en la planilla)");return}visto[c.id]=1;
+    var c=l[0];if(asig[c.id]){amb.push(f.nombre+" (repetido en la planilla)");return}asig[c.id]={f:f,aprox:false}});
+  // 2ª pasada: nombre parecido (el del cliente está dentro del de la planilla), solo si es único de los dos lados
+  var porFila=pend.map(function(f){var tp=admToks(f.nombre);return {f:f,c:data.clientes.filter(function(c){if(asig[c.id])return false;var tc=admToks(c.nombre);return tc.length&&tp.length&&(tc.every(function(x){return tp.indexOf(x)>=0})||tp.every(function(x){return tc.indexOf(x)>=0}))})}});
+  var cuenta={};porFila.forEach(function(x){x.c.forEach(function(c){cuenta[c.id]=(cuenta[c.id]||0)+1})});
+  porFila.forEach(function(x){
+    if(x.c.length===1&&cuenta[x.c[0].id]===1){asig[x.c[0].id]={f:x.f,aprox:true}}
+    else if(x.c.length>=1)amb.push(x.f.nombre+" (podría ser: "+x.c.map(function(c){return c.nombre}).join(" / ")+")");
+    else noenc.push(x.f.nombre)});
+  data.clientes.forEach(function(c){var z=asig[c.id];if(!z)return;var f=z.f;
     var act=saldoDe(c.id),ac=aCancelarDe(c.id);if(r2(act-f.saldo)===0&&r2(ac-f.deuda)===0){igual++;return}
-    ok.push({c:c,actual:act,nuevo:f.saldo,acA:ac,acN:f.deuda})});
+    ok.push({c:c,actual:act,nuevo:f.saldo,acA:ac,acN:f.deuda,aprox:z.aprox?f.nombre:""})});
+  ok.sort(function(x,y){return (y.aprox?1:0)-(x.aprox?1:0)||x.c.nombre.localeCompare(y.c.nombre)});
   admPrev={ok:ok,noenc:noenc,amb:amb,igual:igual,ilegibles:P.ilegibles,total:P.filas.length};admMsg="";render()}
 function admApply(){
   if(!admPrev||!admPrev.ok.length)return;
@@ -779,9 +791,9 @@ function vAdmSaldos(){
   var pv="";
   if(admPrev){var P=admPrev;
     pv='<div class="card"><h2>Vista previa</h2><div class="note">'+P.total+' filas leídas · '+P.ok.length+' cambian · '+P.igual+' ya estaban igual</div>'+
-      (P.ok.length?P.ok.map(function(x){return '<div class="item"><div><b>'+esc(x.c.nombre)+'</b><small>'+esc(x.c.ruta||"Sin ruta")+' · saldo '+esc(money.format(x.actual))+' → '+esc(money.format(x.nuevo))+'</small><small>a cancelar '+esc(money.format(x.acA))+' → <b>'+esc(money.format(x.acN))+'</b>'+(x.acN<0?' (a favor)':'')+'</small></div></div>'}).join(""):'<div class="empty">No hay saldos para cambiar</div>')+
+      (P.ok.length?P.ok.map(function(x){return '<div class="item"><div><b>'+esc(x.c.nombre)+'</b><small>'+esc(x.c.ruta||"Sin ruta")+' · saldo '+esc(money.format(x.actual))+' → '+esc(money.format(x.nuevo))+'</small><small>a cancelar '+esc(money.format(x.acA))+' → <b>'+esc(money.format(x.acN))+'</b>'+(x.acN<0?' (a favor)':'')+'</small>'+(x.aprox?'<small style="color:var(--warn)">≈ Nombre parecido, revisá: en la planilla dice «'+esc(x.aprox)+'»</small>':'')+'</div></div>'}).join(""):'<div class="empty">No hay saldos para cambiar</div>')+
       (P.noenc.length?'<div class="note" style="color:var(--bad);margin-top:10px">No encontré estos nombres en la app (no se tocan). Revisá cómo están escritos: '+esc(P.noenc.join(", "))+'</div>':'')+
-      (P.amb.length?'<div class="note" style="color:var(--bad)">Nombres repetidos o ambiguos (no se tocan): '+esc(P.amb.join(", "))+'</div>':'')+
+      (P.amb.length?'<div class="note" style="color:var(--bad)">No pude decidir (no se tocan): '+esc(P.amb.join(", "))+'</div>':'')+
       (P.ilegibles.length?'<div class="note" style="color:var(--bad)">Líneas que no pude leer: '+esc(P.ilegibles.slice(0,5).join(" | "))+(P.ilegibles.length>5?"…":"")+'</div>':'')+
       '<div class="row" style="margin-top:12px">'+(P.ok.length?'<button class="btn" data-act="admapply">Aplicar '+P.ok.length+' cambios</button>':'')+'<button class="btn sec" data-act="admcancel">Cancelar</button></div></div>'}
   var und=ul?'<div class="card"><div class="note" style="margin:0 0 8px">Última importación: '+esc(fechaHora(ul))+' · '+cuantos+' saldos.</div>'+(confirmId==="admundo"?'<button class="btn" data-act="admundo">Confirmar: deshacer</button>':'<button class="btn sec" data-act="admundoask">Deshacer última importación</button>')+'</div>':'';
