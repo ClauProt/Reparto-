@@ -127,11 +127,16 @@ input,select,textarea,button{font-family:inherit}
 h1,h2{letter-spacing:.3px}h2{font-weight:700}
 .nombre{font-weight:700}
 .btn{letter-spacing:.4px}
+#upd{position:sticky;top:0;z-index:9;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px;background:var(--acc);color:var(--onacc);font-size:var(--t-sm);font-weight:600}
+#upd button{border:0;border-radius:99px;padding:6px 14px;font:inherit;font-weight:700;background:var(--onacc);color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;pointer-events:none;z-index:50;background:#1e0c0a;color:var(--acc);border-radius:99px;padding:10px 20px;font-weight:700;box-shadow:var(--raise);transition:opacity .2s,transform .2s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
 <div id="splash" role="img" aria-label="Carnes Cabalin"><div class="logo-s"></div></div>
-<header><div class="brand"><div class="logo-h"></div><h1 id="ttl">🥩 Reparto</h1></div><span><button class="chip" id="bell" data-act="bell" style="display:none;background:none;font-family:inherit"></button> <span id="chip" class="chip" title="Sin conexión: lo que cargues se guarda y sube solo cuando vuelva la señal">Sin conectar</span> <button class="x" id="out" style="display:none">Salir</button></span></header>
+<div id="upd" style="display:none"><span>Hay una versión nueva de la app.</span><button data-act="actualizar">Actualizar</button></div>
+<header><div class="brand"><div class="logo-h"></div><h1 id="ttl">🥩 Reparto</h1></div><span><button class="chip" id="snd" data-act="snd" style="display:none;background:none;font-family:inherit;padding:4px 8px" aria-label="Sonido"></button> <button class="chip" id="bell" data-act="bell" style="display:none;background:none;font-family:inherit"></button> <span id="chip" class="chip" title="Sin conexión: lo que cargues se guarda y sube solo cuando vuelva la señal">Sin conectar</span> <button class="x" id="out" style="display:none">Salir</button></span></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <script>
@@ -652,7 +657,8 @@ function vEquipo(){syncDir();
   var act=data.actividad.slice().sort(function(a,b){return b.ts-a.ts}).slice(0,50).map(function(a){return '<div class="hist"><small>'+esc(fechaHora(a.ts))+' · '+esc(a.usuario)+'</small><div>'+esc(a.tipo)+(a.ref?' · '+esc(a.ref):'')+'</div></div>'}).join("")||'<div class="empty">Todavía no hay actividad</div>';
   return '<div class="card"><h2>Equipo ('+us.length+')</h2><div class="note">Tocá un nombre para ver y cambiar sus rutas. Cada repartidor ve solo los clientes de sus rutas; los pedidos los ven todos.</div>'+lista+'</div>'+
   '<div class="card"><h2>Agregar repartidor</h2><label>Nombre</label><input id="eqn" placeholder="Nombre" autocomplete="off"><label>Tipo</label><select id="eqt"><option value="chofer">Chofer</option><option value="admin">Administrativo</option></select><label>Clave inicial (4 dígitos)</label><input id="eqp" type="text" inputmode="numeric" maxlength="4" placeholder="Ej: 1234" autocomplete="off"><button class="btn" data-act="eqadd">Crear acceso</button>'+(data.equipo.length?'':'<div class="note" style="margin-top:12px">Equipo vacío. Podés crear a los 5 de una vez con una misma clave inicial:</div><input id="eqsp" type="text" inputmode="numeric" maxlength="4" placeholder="Clave inicial de todos" autocomplete="off"><button class="btn sec" data-act="eqseed">Crear equipo inicial (5 personas)</button>')+'<div id="err" class="note">'+esc(seedMsg)+'</div></div>'+
-  '<div class="card"><div class="item tap" data-act="eqhist" style="padding-top:0"><h2 style="margin:0">Historial de actividad</h2><span class="k">'+(eqHist?'▲':'▼')+'</span></div>'+(eqHist?act:'<div class="note">Tocá para ver quién hizo qué.</div>')+'</div>'}
+  '<div class="card"><div class="item tap" data-act="eqhist" style="padding-top:0"><h2 style="margin:0">Historial de actividad</h2><span class="k">'+(eqHist?'▲':'▼')+'</span></div>'+(eqHist?act:'<div class="note">Tocá para ver quién hizo qué.</div>')+'</div>'+
+  '<div class="card"><h2>Empezar de cero</h2><div class="note">Borra todas las visitas, entregas, saldos, pedidos, avisos, cámara e historial, y deja a cada cliente como nuevo. Los clientes y el equipo no se tocan. Sirve para sacar los datos de prueba antes de empezar a trabajar de verdad. <b>No se puede deshacer.</b></div><input id="cerotx" placeholder="Escribí BORRAR para confirmar" autocomplete="off"><button class="btn sec" style="color:var(--bad)" data-act="cero">Borrar datos de prueba</button><div id="cerom" class="note">'+esc(ceroMsg)+'</div></div>'}
 
 /* ---------- render ---------- */
 
@@ -800,11 +806,26 @@ function vAdmSaldos(){
   return res+edit+imp+pv+und+det}
 var NAVICO={clientes:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.7.2 4.5 2.4 4.5 5.3"/></svg>',pedidos:'<svg viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>',camara:'<svg viewBox="0 0 24 24"><path d="M12 2v20M4.2 6.5l15.6 11M19.8 6.5 4.2 17.5"/><path d="M9.5 3.8 12 6l2.5-2.2M9.5 20.2 12 18l2.5 2.2"/></svg>',admsaldos:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.8 8.8c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2s1 1.7 2.8 2.1c1.8.4 2.8.9 2.8 2.1s-1.2 2-2.8 2c-1.3 0-2.4-.6-2.9-1.5M12 5.8v1.6M12 16.6v1.6"/></svg>',equipo:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>',panel:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',tareas:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>'};
 function tabsFor(){if(isAdm())return [["pedidos","Pedidos","📦"],["admsaldos","Saldos","💰"],["camara","Cámara","❄️"]];return ses.rol==="jefe"?[["equipo","Equipo","👷"],["panel","Panel","📊"],["pedidos","Pedidos","📦"],["tareas","Mensajes","📢"],["clientes","Clientes","👥"],["camara","Cámara","❄️"]]:[["clientes","Clientes","👥"],["pedidos","Pedidos","📦"],["camara","Cámara","❄️"]]}
-var AUC=null,suenaEntrar=false,nnPrev;
+var ceroMsg="";
+var APPV="2026-12-05-d";
+var AUC=null,suenaEntrar=false,nnPrev,toastT=null;
+function sndOn(){try{return localStorage.getItem("reparto_snd")!=="0"}catch(e){return true}}
+function avisoOk(txt){
+  try{if(navigator.vibrate)navigator.vibrate(35)}catch(e){}
+  var t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}
+  t.textContent="✓ "+txt;t.className="on";clearTimeout(toastT);toastT=setTimeout(function(){t.className=""},1600)}
+function chequearVersion(){
+  if(!navigator.onLine)return;
+  try{fetch("index.html?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
+    var m=t&&t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){var b=document.getElementById("upd");if(b)b.style.display="flex"}}).catch(function(){})}catch(e){}}
+var vcT=0;
+function vcLater(){var n=Date.now();if(n-vcT<600000)return;vcT=n;chequearVersion()}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")vcLater()});
+setTimeout(vcLater,4000);
 function audioOn(){try{if(!AUC){var AC=window.AudioContext||window.webkitAudioContext;if(AC)AUC=new AC()}if(AUC&&AUC.state==="suspended")AUC.resume()}catch(e){}}
 ["pointerdown","touchstart","keydown"].forEach(function(ev){document.addEventListener(ev,audioOn,{passive:true})});
 function sonido(tipo){
-  try{if(localStorage.getItem("reparto_snd")==="0")return}catch(e){}
+  if(!sndOn())return;
   audioOn();if(!AUC||AUC.state!=="running")return;
   var N=tipo==="entrar"?[[987.77,0,.07],[1318.5,.075,.42]]:[[1318.5,0,.22]];
   var t0=AUC.currentTime+.02;
@@ -813,7 +834,7 @@ function sonido(tipo){
     o.connect(g);g.connect(AUC.destination);o.start(t0+n[1]);o.stop(t0+n[1]+n[2]+.15)})}
 function render(){saveWa();
   var app=$("app"),nav=$("nav"),out=$("out");
-  if(!ses||ses.cambiar){nav.innerHTML="";out.style.display=ses?"":"none";$("bell").style.display="none";$("ttl").textContent="🥩 Reparto";app.innerHTML=vLogin();return}
+  if(!ses||ses.cambiar){nav.innerHTML="";out.style.display=ses?"":"none";$("bell").style.display="none";$("snd").style.display="none";$("ttl").textContent="🥩 Reparto";app.innerHTML=vLogin();return}
   if(suenaEntrar){suenaEntrar=false;sonido("entrar")}
   out.style.display="";$("ttl").textContent=ses.rol==="jefe"?"👔 Jefe":(isAdm()?"🧾 ":"🚚 ")+ses.nombre;
   var ts=tabsFor();if(!tab||!ts.some(function(t){return t[0]===tab}))tab=ts[0][0];
@@ -822,6 +843,7 @@ function render(){saveWa();
   if(verNotif)v=vNotif();else if(sel)v=vDetalle();else if(nuevo)v=vNuevo();else if(masivo&&tab==="clientes")v=vMasivo();
   else if(tab==="pedidos")v=(ses.rol==="rep"&&!pedSel?vAvisosRep():"")+(isAdm()&&!pedSel?vMercDia():"")+vPedidos();else if(tab==="admsaldos"&&isAdm())v=vAdmSaldos();else if(tab==="camara")v=vCamara();else if(tab==="saldos")v=vSaldos();else if(tab==="panel")v=vPanel();else if(tab==="tareas")v=vTareas();else if(tab==="equipo"&&isJefe())v=vEquipo();else v=(ses.rol==="rep"&&tab==="clientes"?vAvisosRep():"")+vClientes();
   var oc=app.querySelector(".chips"),sl=oc?oc.scrollLeft:null;
+  var sb=$("snd");sb.style.display="";sb.textContent=sndOn()?"🔊":"🔇";
   var bl=$("bell"),nn=notifsMias().filter(function(n){return !nLeidas()[n.id]}).length;bl.style.display="";bl.textContent="🔔"+(nn?" "+nn:"");if(nnPrev!==undefined&&nn>nnPrev)sonido("aviso");nnPrev=nn;
   app.dataset.v=sel?"clientes":nuevo||masivo?"clientes":tab;
   app.innerHTML=v;
@@ -886,6 +908,14 @@ document.addEventListener("click",function(ev){
   else if(a==="msent"){waSent[id]=true;setTimeout(render,400)}
   else if(a==="waplt"){var cw=byId("clientes",sel);if(cw){saveDrafts();if(v==="limpiar")draftWa="";else draftWa=(draftWa?draftWa+"\n":"")+waPlantilla(cw,v);render()}}
   else if(a==="inhab"){var ci=byId("clientes",id);if(!ci||!puedeCli(ci))return;ci.inh=!ci.inh;put("clientes",ci);logAct(ci.inh?"Inhabilitó cliente":"Habilitó cliente",ci.nombre+(ci.ruta?" · "+ci.ruta:""));render()}
+  else if(a==="snd"){try{localStorage.setItem("reparto_snd",sndOn()?"0":"1")}catch(e){}$("snd").textContent=sndOn()?"🔊":"🔇";if(sndOn())sonido("aviso")}
+  else if(a==="actualizar"){location.reload()}
+  else if(a==="cero"&&isJefe()){
+    var ct=$("cerotx");if(!ct||ct.value.trim()!=="BORRAR"){var em2=$("cerom");if(em2)em2.textContent="Escribí BORRAR (en mayúsculas) para confirmar.";return}
+    var nb=0;["movs","notas","pedidos","tareas","notifs","actividad","camara"].forEach(function(c){(data[c]||[]).slice().forEach(function(o){rem(c,o.id);nb++})});
+    data.clientes.forEach(function(c){c.estado="ok";c.ultima=0;delete c.vdia;delete c.vts;delete c.ord;delete c.fin;put("clientes",c)});
+    try{localStorage.removeItem(BK);localStorage.removeItem(NLK)}catch(e){}
+    ceroMsg="✓ Listo: se borraron "+nb+" registros y los clientes quedaron como nuevos.";render();avisoOk("Datos borrados")}
   else if(a==="cmenu"){cliMenu=!cliMenu;render()}
   else if(a==="ftab"){saveDrafts();clearEnc();fTab=v;confirmId=null;render()}
   else if(a==="pdia"){var dd=new Date(pedFecha+"T12:00:00");dd.setDate(dd.getDate()+Number(v));pedFecha=dd.toLocaleDateString("sv-SE");pedManual=true;pedSel=null;render()}
@@ -904,7 +934,7 @@ document.addEventListener("click",function(ev){
     else{var np={id:pid,fecha:pedFecha,clienteId:c4.id,clienteNombre:c4.nombre,ruta:c4.ruta||"",q:q,detalle:det,autor:ex0&&ex0.autor?ex0.autor:ses.nombre,creado:ex0&&ex0.creado?ex0.creado:(ex0?ex0.ts:Date.now()),ts:Date.now()};
       if(ex0&&ex0.autor&&ex0.autor!==ses.nombre){np.modPor=ses.nombre}
       put("pedidos",np);logAct(ex0?"Editó pedido":"Cargó pedido",c4.nombre+" · "+pedFecha)}
-    pedSel=null;render()}
+    pedSel=null;render();avisoOk(any||det?"Pedido guardado":"Pedido borrado")}
   else if(a==="rsel"){rutaSel=v;render()}
   else if(a==="open"){if(!puedeCli(byId("clientes",id)))return;clearEnc();verNotif=false;masivo=false;nuevo=false;fTab=el.dataset.ft||"cuenta";if(fTab==="visita")fTab="cuenta";editId=null;sel=id;loadBorrCli(id);render();window.scrollTo(0,0)}
   else if(a==="nuevo"){nuevo=true;nuevaRuta=null;nuevoLista=[];render();var f0=$("ncn");if(f0)f0.focus()}
@@ -933,7 +963,7 @@ document.addEventListener("click",function(ev){
     if(old){var cp=old.compra||0,total=r2(base+cp-en),nm={};for(var k in old)nm[k]=old[k];
       nm.anterior=base;nm.compra=cp;nm.entrega=en;nm.efectivo=ef;nm.transferencia=tr;nm.total=total;nm.acancelar=r2(Math.max(0,base-en));
       nm.delta=r2((old.delta||0)+total-(old.total||0));nm.metodo=en>0?movMet:"";nm.nota=nt;nm.editado=true;nm.editor=ses.nombre;put("movs",nm);logAct("Editó movimiento",nm.clienteNombre);
-      editId=null;draftEnt="";draftEfe="";draftTra="";draftMNota="";render();return}
+      editId=null;draftEnt="";draftEfe="";draftTra="";draftMNota="";render();avisoOk("Cambios guardados");return}
     var ta=$("nota"),tx=ta?ta.value.trim():draftNota.trim(),est=draftEstado||c3.estado||"ok",now=Date.now(),dt=new Date(now);
     var nid=uid(),mid=en>0?uid():"";
     c3.fin={ts:now,nota:nid,mov:mid,prev:{estado:c3.estado||"ok",ultima:c3.ultima||0,vdia:c3.vdia||"",vts:c3.vts||0,ord:c3.ord==null?-1:c3.ord}};
@@ -942,7 +972,7 @@ document.addEventListener("click",function(ev){
     c3.estado=est;c3.ultima=now;c3.vdia=dt.toLocaleDateString("sv-SE");c3.vts=now;c3.ord=dt.getHours()*3600+dt.getMinutes()*60+dt.getSeconds();put("clientes",c3);
     if(est==="reclamo"){notificar("reclamo",c3,tx);logAct("Cargó reclamo",c3.nombre)}else if(tx){notificar("nota",c3,tx);logAct("Escribió nota",c3.nombre)}
     logAct(en>0?"Finalizó visita · entrega "+money.format(en):"Finalizó visita",c3.nombre);
-    borrSet(keyC(c3.id),null);borrBanner="";sel=null;draftEstado=null;draftNota="";draftEnt="";draftEfe="";draftTra="";draftMNota="";render();window.scrollTo(0,0)}
+    borrSet(keyC(c3.id),null);borrBanner="";sel=null;draftEstado=null;draftNota="";draftEnt="";draftEfe="";draftTra="";draftMNota="";render();window.scrollTo(0,0);avisoOk("Visita guardada")}
   else if(a==="undoask"){confirmId="undoV";render()}
   else if(a==="undovisita"){var cu=byId("clientes",sel);if(!cu||!cu.fin)return;var f=cu.fin;
     if(f.nota)rem("notas",f.nota);if(f.mov)rem("movs",f.mov);
@@ -954,17 +984,17 @@ document.addEventListener("click",function(ev){
   else if(a==="admsaldo"&&(isAdm()||isJefe())){
     var cid=isAdm()?admEd:sel,cc=byId("clientes",cid),inp=$("admnv");if(!cc||!inp)return;
     if(inp.value.trim()===""){var em=$("errs");if(em)em.textContent="Escribí el nuevo saldo (0 si queda cancelado).";return}
-    setSaldo(cc,num0(inp.value));admEd="";admMsg="✓ Saldo de "+cc.nombre+" actualizado.";render()}
+    setSaldo(cc,num0(inp.value));admEd="";admMsg="✓ Saldo de "+cc.nombre+" actualizado.";render();avisoOk("Saldo guardado")}
   else if(a==="camclrask"){camLeer();confirmId="camclr";render()}
   else if(a==="camno"){confirmId=null;render()}
   else if(a==="camclr"){camQ={};camMot=[];put("camara",{id:hoyStr(),fecha:hoyStr(),q:{},motores:[],autor:ses.nombre,ts:Date.now()});logAct("Borró cámara","");borrSet("k:"+ses.nombre+":"+hoyStr(),null);confirmId=null;render()}
   else if(a==="cmot"){saveDrafts();var ix=camMot.indexOf(v);if(ix>=0)camMot.splice(ix,1);else camMot.push(v);camBorr();render()}
-  else if(a==="camsave"){camLeer();camGuardar();var ec=$("errc");if(ec)ec.textContent="✓ Guardado.";render()}
+  else if(a==="camsave"){camLeer();camGuardar();var ec=$("errc");if(ec)ec.textContent="✓ Guardado.";render();avisoOk("Cámara guardada")}
   else if(a==="camwa"){camLeer();camGuardar();window.open("https://wa.me/?text="+encodeURIComponent(camMsg()),"_blank")}
   else if(a==="admdia"&&isAdm()){pedFecha=v;pedManual=true;render()}
   else if(a==="admprev"&&isAdm()){admPreview()}
   else if(a==="admcancel"&&isAdm()){admPrev=null;render()}
-  else if(a==="admapply"&&isAdm()){admApply()}
+  else if(a==="admapply"&&isAdm()){admApply();avisoOk("Saldos actualizados")}
   else if(a==="admundoask"&&isAdm()){confirmId="admundo";render()}
   else if(a==="admundo"&&isAdm()){admUndo()}
   else if(a==="done"){var t2=byId("tareas",id);if(t2){t2.hecha=true;t2.hechaPor=ses.nombre;t2.hechaTs=Date.now();put("tareas",t2);logAct("Tarea hecha",t2.texto);render()}}

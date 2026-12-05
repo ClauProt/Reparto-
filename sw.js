@@ -2,7 +2,7 @@
    - La página (index.html): primero red, si no hay señal usa la guardada.
    - Firebase y la fuente: se guardan la primera vez y después salen del celular.
    - Los datos (Firestore/Auth) no se tocan: los maneja Firebase solo. */
-var VER = "reparto-v1";
+var VER = "reparto-v2";
 var SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 var FBV = "10.14.1";
 var FB = ["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"].map(function (f) {
@@ -52,6 +52,7 @@ self.addEventListener("fetch", function (e) {
 
   // Página y archivos propios: red primero, guardada si no hay señal
   if (u.origin === self.location.origin) {
+    if (u.search) return; // consultas de versión: pasan directo, sin guardar
     e.respondWith(
       fetch(req).then(function (r) {
         if (r && r.ok) { var c = r.clone(); caches.open(VER).then(function (ca) { ca.put(req, c); }); }
