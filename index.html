@@ -135,7 +135,7 @@ h1,h2{letter-spacing:.3px}h2{font-weight:700}
 <main id="app"></main>
 <nav id="nav"></nav>
 <script>
-(function(){var sp=document.getElementById("splash");if(!sp)return;var ya=false;function fin(){if(ya)return;ya=true;sp.classList.add("fuera");setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp)},600)}
+(function(){var sp=document.getElementById("splash");if(!sp)return;try{if((window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone){sp.parentNode.removeChild(sp);return}}catch(e){}var ya=false;function fin(){if(ya)return;ya=true;sp.classList.add("fuera");setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp)},600)}
 sp.onclick=fin;setTimeout(fin,1150)})();
 </script>
 <script>
