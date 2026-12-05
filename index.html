@@ -23,7 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:var(--t-md)/1.4 'Fira S
 .resta .rl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:8px 0}.resta .rl b{font-size:var(--t-lg);word-break:break-all}.resta .tot{border-top:2px solid var(--ink);padding-top:10px;margin-top:14px}
 #splash{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .45s ease}
 #splash.fuera{opacity:0;pointer-events:none}
-#splash .logo-s{width:min(58vw,260px);aspect-ratio:1;border-radius:22%;background:var(--logo) center/cover no-repeat;opacity:0;transform:scale(.92);animation:logoIn .5s ease .1s forwards}
+#splash .logo-s{width:min(58vw,260px);aspect-ratio:1;border-radius:22%;background:var(--logo) center/cover no-repeat;width:min(31vw,160px);opacity:1;transform:none;animation:none}
 @keyframes logoIn{to{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#splash .logo-s{animation-duration:.01s;transform:none}}
 header{position:sticky;top:0;background:var(--bg);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd);z-index:5;gap:8px}
@@ -117,7 +117,7 @@ nav button .ico{height:24px;display:flex;align-items:center;justify-content:cent
 nav button .ico svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on .ico svg{filter:drop-shadow(0 0 5px rgba(201,174,120,.6))}
 body{padding-bottom:104px}
-#splash{background:radial-gradient(circle at 50% 40%,#4a2a22,#1e0c0a)}
+#splash{background:#2a110f}
 #splash .logo-s{box-shadow:var(--raise),0 0 40px rgba(201,174,120,.25)}
 .item.inh{opacity:.7}.item.inh b{font-weight:600}
 .ib{flex:0 0 auto;width:38px;height:38px;border:0;border-radius:50%;font:inherit;font-size:24px;line-height:1;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0;background:linear-gradient(145deg,#552a24,#3f1d19);box-shadow:var(--raise-s)}
