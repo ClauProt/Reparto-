@@ -423,7 +423,8 @@ function vLogin0(){
     return '<div class="card"><h2>Creá tu clave</h2><div class="note">'+(loginMode==="crear"?'Hola '+esc(loginName)+'. ':'')+'Elegí una clave de 4 dígitos. La vas a usar cada vez que entres.'+(loginMode==='crearJefe'?' Perfil: <b>'+esc(JEFES[loginJefe]||'')+'</b>.':'')+'</div><label>Clave nueva</label><input id="pin1" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off"><label>Repetila</label><input id="pin2" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off"><button class="btn" data-act="crearpin">Guardar y entrar</button><button class="btn sec" data-act="volver">Volver</button><div id="err" class="note"></div></div>';
   }
   if(loginMode==="jefe"){
-    return '<div class="card"><h2>JEFE</h2><label>¿Quién sos?</label><select id="jsel">'+Object.keys(JEFES).map(function(k){return '<option value="'+k+'"'+(k===loginJefe?' selected':'')+'>'+esc(JEFES[k])+'</option>'}).join("")+'</select><label>Clave</label><input id="pin" type="password" inputmode="numeric" placeholder="Tu clave"><button class="btn" data-act="entrarJefe">Entrar</button><button class="btn sec" data-act="volver">Volver</button><button class="x" style="display:block;margin:10px auto 0" data-act="jefecrear">Primera vez: crear cuenta de jefe</button><div id="err" class="note"></div></div>';
+    var opj='<option value="">— Elegí tu nombre —</option>'+Object.keys(JEFES).map(function(k){return '<option value="'+k+'">'+esc(JEFES[k])+'</option>'}).join("");
+    return '<div class="card"><h2>JEFE</h2><label>Elegí tu nombre</label><select id="jsel">'+opj+'</select><label>Tu clave (4 dígitos)</label><input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off"><div class="note">Si es tu primera vez, elegí tu nombre y tocá «Primera vez: crear mi clave».</div><button class="btn" data-act="entrarJefe">Entrar</button><button class="btn sec" data-act="volver">Volver</button><button class="x" style="display:block;margin:10px auto 0" data-act="jefecrear">Primera vez: crear mi clave</button><div id="err" class="note"></div></div>';
   }
   return '<div class="card"><h2>¿Quién sos?</h2><button class="btn" data-act="modoRep">🚚 REPARTO</button><button class="btn sec" data-act="modoAdm">🧾 OFICINA</button><button class="btn sec" data-act="modoJefe">👔 JEFE</button><div class="note">Cada uno ve su pantalla. Entrá con tu nombre y tu clave de 4 dígitos.</div></div>';
 }
@@ -863,7 +864,7 @@ function vAdmSaldos(){
 var NAVICO={clientes:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.7.2 4.5 2.4 4.5 5.3"/></svg>',pedidos:'<svg viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>',camara:'<svg viewBox="0 0 24 24"><path d="M12 2v20M4.2 6.5l15.6 11M19.8 6.5 4.2 17.5"/><path d="M9.5 3.8 12 6l2.5-2.2M9.5 20.2 12 18l2.5 2.2"/></svg>',admsaldos:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.8 8.8c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2s1 1.7 2.8 2.1c1.8.4 2.8.9 2.8 2.1s-1.2 2-2.8 2c-1.3 0-2.4-.6-2.9-1.5M12 5.8v1.6M12 16.6v1.6"/></svg>',equipo:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>',panel:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>',tareas:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>'};
 function tabsFor(){if(isAdm())return [["pedidos","Pedidos","📦"],["admsaldos","Saldos","💰"],["transf","Transf.","🏦"],["camara","Cámara","❄️"]];return ses.rol==="jefe"?[["equipo","Equipo","👷"],["panel","Panel","📊"],["pedidos","Pedidos","📦"],["tareas","Mensajes","📢"],["clientes","Clientes","👥"],["camara","Cámara","❄️"]]:[["clientes","Clientes","👥"],["pedidos","Pedidos","📦"],["camara","Cámara","❄️"]]}
 var ceroMsg="";
-var APPV="2026-12-09-b";
+var APPV="2026-12-09-c";
 var AUC=null,suenaEntrar=false,nnPrev,toastT=null;
 function sndOn(){try{return localStorage.getItem("reparto_snd")!=="0"}catch(e){return true}}
 function avisoOk(txt){
@@ -977,11 +978,11 @@ document.addEventListener("click",function(ev){
     var dd=dirList.filter(function(e){return e.nombre===n})[0];if(!dd||!FB)return;
     $("err").textContent="Entrando…";
     FB.Au.signInWithEmailAndPassword(FB.auth,dd.email,padPin(pv)).catch(function(){var e1=$("err");if(e1)e1.textContent="Clave incorrecta."})}
-  else if(a==="jefecrear"){var js0=$("jsel");if(js0)loginJefe=js0.value;loginMode="crearJefe";render()}
+  else if(a==="jefecrear"){var js0=$("jsel");if(!js0||!js0.value){$("err").textContent="Elegí tu nombre primero.";return}loginJefe=js0.value;loginMode="crearJefe";render()}
   else if(a==="entrarJefe"){suenaEntrar=true;
     var pj=$("pin").value.trim();if(!/^\d{4}$/.test(pj)){$("err").textContent="Poné tu clave de 4 números.";return}
     if(!FB)return;$("err").textContent="Entrando…";
-    var js1=$("jsel");loginJefe=js1?js1.value:"angel-jefe";FB.Au.signInWithEmailAndPassword(FB.auth,loginJefe+EMAILDOM,padPin(pj)).catch(function(){var e1=$("err");if(e1)e1.textContent="Clave incorrecta. Si es la primera vez, tocá «crear cuenta de jefe»."})}
+    var js1=$("jsel");if(!js1||!js1.value){$("err").textContent="Elegí tu nombre primero.";return}loginJefe=js1.value;FB.Au.signInWithEmailAndPassword(FB.auth,loginJefe+EMAILDOM,padPin(pj)).catch(function(){var e1=$("err");if(e1)e1.textContent="Clave incorrecta. Si es la primera vez, tocá «crear cuenta de jefe»."})}
   else if(a==="crearpin"){suenaEntrar=true;
     var p1=$("pin1").value.trim(),p2=$("pin2").value.trim();
     if(!/^\d{4}$/.test(p1)){$("err").textContent="Tienen que ser 4 números.";return}
